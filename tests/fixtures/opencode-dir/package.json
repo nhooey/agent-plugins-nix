@@ -1,0 +1,5 @@
+{
+  "name": "agent-plugins-nix-opencode-dir-fixture",
+  "version": "1.4.0",
+  "main": "index.js"
+}

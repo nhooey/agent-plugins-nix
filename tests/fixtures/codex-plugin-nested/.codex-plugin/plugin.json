@@ -1,0 +1,5 @@
+{
+  "name": "agent-plugins-nix-codex-fixture-nested",
+  "version": "0.3.0",
+  "description": "Minimal Codex plugin fixture with .codex-plugin/plugin.json"
+}

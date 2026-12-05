@@ -1,0 +1,5 @@
+{
+  "name": "agent-plugins-nix-antigravity-fixture",
+  "version": "2.0.0",
+  "description": "Minimal Antigravity plugin fixture"
+}
