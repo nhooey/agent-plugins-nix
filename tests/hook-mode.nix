@@ -1,0 +1,56 @@
+# Verifies lib/hook-mode.sh injected by mkClaudePlugin: off, remind, and deny modes
+# with pinned jq (no jq on PATH), plus fallback to remind on missing/unknown values.
+{
+  self,
+  pkgs,
+  helpers,
+}:
+let
+  plugin = self.lib.mkClaudePlugin pkgs {
+    src = ./fixtures/claude-plugin;
+  };
+  modesDeny = pkgs.writeText "hook-modes-deny.json" (builtins.toJSON { check-guard = "deny"; });
+  modesRemind = pkgs.writeText "hook-modes-remind.json" (builtins.toJSON { check-guard = "remind"; });
+  modesOff = pkgs.writeText "hook-modes-off.json" (builtins.toJSON { check-guard = "off"; });
+  modesEmpty = pkgs.writeText "hook-modes-empty.json" (builtins.toJSON { });
+  modesInvalid = pkgs.writeText "hook-modes-invalid.json" (
+    builtins.toJSON { check-guard = "block"; }
+  );
+in
+pkgs.runCommand "check-hook-mode" { nativeBuildInputs = [ pkgs.jq ]; } ''
+  source ${helpers}
+
+  run_hook() {
+    jq -n --arg c "$2" '{hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: {command: $c}}' \
+      | env -i PATH=${pkgs.gnugrep}/bin:${pkgs.coreutils}/bin CLAUDE_PLUGIN_ROOT=${plugin} \
+          ''${1:+AGENT_HOOK_MODES=$1} ${pkgs.bash}/bin/bash ${plugin}/hooks/check-guard.sh
+  }
+
+  mode_of() {
+    env -i PATH=${pkgs.coreutils}/bin ''${1:+AGENT_HOOK_MODES=$1} \
+      ${pkgs.bash}/bin/bash ${plugin}/lib/hook-mode.sh "$2"
+  }
+
+  got=$(run_hook ${modesDeny} 'echo forbidden')
+  echo "$got" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null \
+    || fail "deny mode did not deny: $got"
+  got=$(run_hook ${modesDeny} 'echo fine')
+  test -z "$got" || fail "deny mode produced output on harmless command: $got"
+
+  got=$(run_hook ${modesRemind} 'echo forbidden')
+  echo "$got" | jq -e '(.hookSpecificOutput | has("permissionDecision") | not) and (.hookSpecificOutput.additionalContext | contains("would have been denied"))' >/dev/null \
+    || fail "remind mode did not add context only: $got"
+
+  got=$(run_hook ${modesOff} 'echo forbidden')
+  test -z "$got" || fail "off mode produced output: $got"
+
+  test "$(mode_of ${modesDeny} check-guard)" = "deny" || fail "direct invocation deny"
+  test "$(mode_of ${modesRemind} check-guard)" = "remind" || fail "direct invocation remind"
+  test "$(mode_of ${modesOff} check-guard)" = "off" || fail "direct invocation off"
+  test "$(mode_of ${modesEmpty} check-guard)" = "remind" || fail "empty map falls back to remind"
+  test "$(mode_of "" check-guard)" = "remind" || fail "unset env falls back to remind"
+  test "$(mode_of /nonexistent/hook-modes.json check-guard)" = "remind" || fail "missing file falls back to remind"
+  test "$(mode_of ${modesInvalid} check-guard)" = "remind" || fail "invalid mode falls back to remind"
+
+  touch $out
+''

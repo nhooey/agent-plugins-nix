@@ -1,0 +1,5 @@
+{
+  "name": "agent-plugins-nix-codex-fixture",
+  "version": "1.0.0",
+  "description": "Minimal Codex plugin fixture with root plugin.json"
+}

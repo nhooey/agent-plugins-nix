@@ -30,6 +30,8 @@
 
   outputs =
     {
+      self,
+      nixpkgs,
       flake-parts,
       systems,
       ...
@@ -45,15 +47,28 @@
       agent-skills-nix.devshellSkills.name = "agent-plugins-nix";
 
       flake = {
-        lib = { };
-        darwinModules = { };
-        homeManagerModules = { };
-        flakeModules = { };
+        lib = import ./lib { inherit (nixpkgs) lib; };
+        darwinModules.default = import ./modules/darwin.nix { inherit self; };
+        homeManagerModules.default = import ./modules/home-manager.nix { inherit self; };
+        flakeModules = {
+          claudePlugin = import ./modules/claude-plugin.nix { inherit self; };
+          antigravityPlugin = import ./modules/antigravity-plugin.nix { inherit self; };
+          codexPlugin = import ./modules/codex-plugin.nix { inherit self; };
+          openCodePlugin = import ./modules/opencode-plugin.nix { inherit self; };
+        };
       };
 
       perSystem =
         { pkgs, ... }:
         {
+          checks = import ./tests {
+            inherit
+              self
+              inputs
+              pkgs
+              ;
+          };
+
           treefmt = {
             projectRootFile = "flake.nix";
             programs.nixfmt.enable = true;
@@ -68,6 +83,14 @@
           devshells.default.packages = [
             pkgs.git
             pkgs.jq
+          ];
+          devshells.default.commands = [
+            {
+              category = "test";
+              name = "harness-integration-test";
+              help = "Run headless plugin integration tests against Claude Code, Antigravity, Codex, and OpenCode";
+              command = ''"$PRJ_ROOT/scripts/harness-integration-test.sh" "$@"'';
+            }
           ];
         };
     };
