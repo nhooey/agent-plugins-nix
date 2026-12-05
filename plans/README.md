@@ -4,9 +4,7 @@ Version-controlled declarative plan graphs for `agent-plugins-nix`.
 
 ## Active plans
 
-| Plan | Owns |
-| --- | --- |
-| [Multi-runtime plugin library](multi-runtime-plugin-library/_0-overview.md) | Pure Nix plugin builders, flake-parts modules, Home Manager and nix-darwin modules, and fixture-based checks for Claude Code, Antigravity, Codex, and OpenCode. |
+No active plans.
 
 ## Ownership boundary with `agent-plugins-nixpkgs`
 
