@@ -10,22 +10,6 @@
     };
 
     systems.url = "github:nix-systems/default";
-
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Builder library for dev-shell skill reconciliation.
-    # The dev shell's skills live in the `skills-devshell/` sub-flake, invoked
-    # at runtime, so this flake carries no skill inputs.
-    agent-skills-nix = {
-      url = "github:nhooey/agent-skills-nix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        treefmt-nix.follows = "treefmt-nix";
-      };
-    };
   };
 
   outputs =
@@ -40,11 +24,21 @@
       systems = import systems;
 
       imports = [
-        inputs.agent-skills-nix.flakeModules.devshellSkills
-        inputs.treefmt-nix.flakeModule
+        inputs.flake-parts.flakeModules.partitions
       ];
 
-      agent-skills-nix.devshellSkills.name = "agent-plugins-nix";
+      partitionedAttrs = {
+        checks = "dev";
+        devShells = "dev";
+        formatter = "dev";
+      };
+
+      partitions.dev = {
+        extraInputsFlake = ./dev;
+        module = {
+          imports = [ ./dev/flake-module.nix ];
+        };
+      };
 
       flake = {
         lib = import ./lib { inherit (nixpkgs) lib; };
@@ -57,41 +51,5 @@
           openCodePlugin = import ./modules/opencode-plugin.nix { inherit self; };
         };
       };
-
-      perSystem =
-        { pkgs, ... }:
-        {
-          checks = import ./tests {
-            inherit
-              self
-              inputs
-              pkgs
-              ;
-          };
-
-          treefmt = {
-            projectRootFile = "flake.nix";
-            programs.nixfmt.enable = true;
-            programs.shfmt.enable = true;
-            settings.global.excludes = [
-              ".agents/**"
-              ".claude/**"
-              "*.bats"
-            ];
-          };
-
-          devshells.default.packages = [
-            pkgs.git
-            pkgs.jq
-          ];
-          devshells.default.commands = [
-            {
-              category = "test";
-              name = "harness-integration-test";
-              help = "Run headless plugin integration tests against Claude Code, Antigravity, Codex, and OpenCode";
-              command = ''"$PRJ_ROOT/scripts/harness-integration-test.sh" "$@"'';
-            }
-          ];
-        };
     };
 }
