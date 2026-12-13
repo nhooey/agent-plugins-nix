@@ -7,7 +7,7 @@ Counterpart to `agent-skills-nix`; plugin package pins live in `agent-plugins-ni
 
 The root flake carries no skill inputs, no third-party or first-party plugin package pins, and no `home-manager` or `nix-darwin` test inputs in `flake.lock`.
 All checks in `tests/` build against minimal fixtures in `tests/fixtures/` and evaluate modules through standalone `nixpkgs.lib.evalModules` stubs.
-Development skills live in the `skills-devshell/` sub-flake and are reconciled into `.agents/skills/` on `nix develop`.
+Development skills are declared in `.agents/skills.yaml` and reconciled into `.agents/skills/` with `nix run github:nhooey/agent-skills-nix#reconcile` (or automatically via `direnv`).
 
 ## Repository layout
 
@@ -18,6 +18,6 @@ Development skills live in the `skills-devshell/` sub-flake and are reconciled i
 
 ## Build and test
 
-- `nix develop`: enters the dev shell and reconciles project skills into `.agents/skills/`.
+- `nix develop`: enters the dev shell.
 - `nix fmt`: formats Nix and shell files with treefmt.
 - `nix flake check`: evaluates all outputs and checks, including builder, module, and treefmt formatting checks.

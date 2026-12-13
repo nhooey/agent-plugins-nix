@@ -5,11 +5,9 @@
 }:
 {
   imports = [
-    inputs.agent-skills-nix.flakeModules.devshellSkills
+    inputs.devshell.flakeModule
     inputs.treefmt-nix.flakeModule
   ];
-
-  agent-skills-nix.devshellSkills.name = "agent-plugins-nix";
 
   perSystem =
     { pkgs, ... }:
@@ -36,6 +34,7 @@
       };
 
       devshells.default = {
+        name = "agent-plugins-nix";
         packages = [
           pkgs.git
           pkgs.jq
