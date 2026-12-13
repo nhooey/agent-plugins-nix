@@ -105,7 +105,7 @@ Swap `claudePlugin` for `antigravityPlugin`, `codexPlugin`, or `openCodePlugin` 
 
 ## Development
 
-- `nix develop`: enters the dev shell and reconciles project skills into `.agents/skills/`.
+- `nix develop`: enters the dev shell.
 - `nix fmt`: formats Nix and shell files with treefmt.
 - `nix flake check`: runs all fixture-based builder, flake-module, Home Manager, nix-darwin, and formatting checks.
 - `scripts/harness-integration-test.sh`: runs headless integration tests against Nix-built `claude-code`, `codex`, and `opencode` CLIs plus `agy` from `PATH` (pass `--use-path` to use host-installed CLIs).
