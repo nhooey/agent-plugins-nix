@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plugin manifest v1",
+  "description": "Shared contract for plugin.json, .claude-plugin/plugin.json, and .codex-plugin/plugin.json read by agent-plugins-nix builders.",
+  "type": "object",
+  "required": [
+    "name",
+    "version"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique plugin identifier."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plugin version string."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short human-readable plugin summary."
+    }
+  },
+  "additionalProperties": true
+}

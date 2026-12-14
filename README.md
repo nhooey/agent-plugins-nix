@@ -103,9 +103,17 @@ Swap `claudePlugin` for `antigravityPlugin`, `codexPlugin`, or `openCodePlugin` 
 }
 ```
 
+## Deprecation policy
+
+Before removing or renaming any public flake library output (`lib.*`), flake-parts, Home Manager, or nix-darwin module option, or plugin manifest or config JSON key, keep a compatibility shim for at least one full input-bump cascade across downstream consumers.
+
+- **Library outputs (`lib.*`):** keep the old attribute as a wrapper emitting `lib.warn` or `builtins.warn` and delegating to the replacement.
+- **Module options (`flakeModules.*`, `homeManagerModules.default`, `darwinModules.default`):** keep the old option via `lib.mkRenamedOptionModule` (or an explicit `warnings` entry) so existing evaluations continue to work while warning consumers to migrate.
+- **JSON manifests and configs (`schemas/*.v1.schema.json`):** keep retiring keys accepted by the versioned JSON Schema 2020-12 contract with `"deprecated": true` for the full cascade window, and remove them only after all downstream consumers have migrated.
+
 ## Development
 
 - `nix develop`: enters the dev shell.
 - `nix fmt`: formats Nix and shell files with treefmt.
-- `nix flake check`: runs all fixture-based builder, flake-module, Home Manager, nix-darwin, and formatting checks.
+- `nix flake check`: runs all fixture-based builder, flake-module, Home Manager, nix-darwin, JSON Schema validation, and formatting checks.
 - `scripts/harness-integration-test.sh`: runs headless integration tests against Nix-built `claude-code`, `codex`, and `opencode` CLIs plus `agy` from `PATH` (pass `--use-path` to use host-installed CLIs).

@@ -150,6 +150,9 @@ assert lib.assertMsg (namesOnce "agent-plugins-nix-fixture-b@check-market" (
 assert lib.assertMsg (namesOnce "agent-plugins-nix-fixture-b@check-market" (
   extraEnables false
 )) "extraSettings disabling a user plugin should fail one assertion";
+assert lib.assertMsg (
+  (evalConfig enabledCfg).warnings == [ ]
+) "canonical managedPlugins config should not emit deprecation warnings";
 assert lib.assertMsg (lib.any (
   w: lib.hasInfix "services.agent-plugins.plugins" w && lib.hasInfix "managedPlugins" w
 ) oldNameWarnings) "old plugins alias should warn of rename";

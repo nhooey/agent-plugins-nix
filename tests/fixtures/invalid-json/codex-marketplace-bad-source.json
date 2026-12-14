@@ -1,0 +1,15 @@
+{
+  "name": "broken-codex",
+  "owner": {
+    "name": "nix"
+  },
+  "plugins": [
+    {
+      "name": "broken-plugin",
+      "source": {
+        "source": "remote",
+        "path": "./plugins/broken-plugin"
+      }
+    }
+  ]
+}

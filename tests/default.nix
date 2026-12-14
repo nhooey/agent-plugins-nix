@@ -62,4 +62,5 @@ in
     inherit self pkgs helpers;
     inherit (darwinActivation) evalConfig activationText;
   };
+  json-schemas = import ./json-schemas.nix { inherit self pkgs helpers; };
 }
