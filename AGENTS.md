@@ -13,11 +13,18 @@ Development skills are declared in `.agents/skills.yaml` and reconciled into `.a
 
 - `lib/`: Pure Nix builders (`internal.nix`, `hook-mode.sh`, `claude.nix`, `antigravity.nix`, `codex.nix`, `opencode.nix`, `default.nix`).
 - `modules/`: Flake-parts consumer modules (`claude-plugin.nix`, `antigravity-plugin.nix`, `codex-plugin.nix`, `opencode-plugin.nix`), shared per-user runtime helpers (`lib/user-runtimes.nix`), `home-manager.nix`, and `darwin.nix`.
+- `schemas/`: Versioned JSON Schema 2020-12 files (`*.v1.schema.json`) validating plugin manifests and generated config contracts offline.
 - `tests/`: Fixture-based check derivations (`default.nix`, `lib/helpers.sh`, `lib/darwin-activation.nix`, `fixtures/`, and per-feature check files).
 - `plans/`: Declarative plan graph validated with `plans check`.
+
+## Deprecation policy
+
+Before removing or renaming any public flake library output (`lib.*`), flake-parts, Home Manager, or nix-darwin module option, or plugin manifest or config JSON key, keep a compatibility shim for at least one full input-bump cascade across downstream consumers.
+Emit a deprecation warning from every shim using `lib.warn` or `builtins.warn` for library functions and `lib.mkRenamedOptionModule` (or `warnings`) for module options, and mark retiring JSON Schema properties with `"deprecated": true` during their deprecation window.
+Delete a compatibility shim or retiring schema key only after all downstream consumers have migrated and a full bump cascade has completed.
 
 ## Build and test
 
 - `nix develop`: enters the dev shell.
 - `nix fmt`: formats Nix and shell files with treefmt.
-- `nix flake check`: evaluates all outputs and checks, including builder, module, and treefmt formatting checks.
+- `nix flake check`: evaluates all outputs and checks, including builder, module, schema validation, and treefmt formatting checks.

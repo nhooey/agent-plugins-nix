@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent hook modes v1",
+  "description": "Contract for the AGENT_HOOK_MODES JSON file read by lib/hook-mode.sh.",
+  "type": "object",
+  "additionalProperties": {
+    "type": "string",
+    "enum": [
+      "off",
+      "remind",
+      "deny"
+    ]
+  }
+}
