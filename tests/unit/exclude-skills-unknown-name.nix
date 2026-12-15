@@ -7,7 +7,7 @@
 let
   inherit (pkgs) lib;
   badPlugin = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin;
+    src = ../fixtures/claude-plugin;
     excludeSkills = [ "does-not-exist" ];
   };
 in

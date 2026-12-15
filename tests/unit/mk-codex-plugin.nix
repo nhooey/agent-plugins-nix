@@ -8,7 +8,7 @@
 let
   inherit (pkgs) lib;
   rootPlugin = self.lib.mkCodexPlugin pkgs {
-    src = ./fixtures/codex-plugin;
+    src = ../fixtures/codex-plugin;
     include = [
       "plugin.json"
       ".mcp.json"
@@ -18,10 +18,10 @@ let
     hookModeHelper = true;
   };
   nestedPlugin = self.lib.mkCodexPlugin pkgs {
-    src = ./fixtures/codex-plugin-nested;
+    src = ../fixtures/codex-plugin-nested;
   };
   badMcp = self.lib.mkCodexPlugin pkgs {
-    src = ./fixtures/codex-plugin;
+    src = ../fixtures/codex-plugin;
     postPatch = ''
       echo '{broken' > .mcp.json
     '';

@@ -42,13 +42,13 @@
 
       flake = {
         lib = import ./lib { inherit (nixpkgs) lib; };
-        darwinModules.default = import ./modules/darwin.nix { inherit self; };
-        homeManagerModules.default = import ./modules/home-manager.nix { inherit self; };
+        darwinModules.default = import ./modules/darwin { inherit self; };
+        homeManagerModules.default = import ./modules/home-manager { inherit self; };
         flakeModules = {
-          claudePlugin = import ./modules/claude-plugin.nix { inherit self; };
-          antigravityPlugin = import ./modules/antigravity-plugin.nix { inherit self; };
-          codexPlugin = import ./modules/codex-plugin.nix { inherit self; };
-          openCodePlugin = import ./modules/opencode-plugin.nix { inherit self; };
+          claudePlugin = import ./modules/flake-parts/claude-plugin.nix { inherit self; };
+          antigravityPlugin = import ./modules/flake-parts/antigravity-plugin.nix { inherit self; };
+          codexPlugin = import ./modules/flake-parts/codex-plugin.nix { inherit self; };
+          openCodePlugin = import ./modules/flake-parts/opencode-plugin.nix { inherit self; };
         };
       };
     };

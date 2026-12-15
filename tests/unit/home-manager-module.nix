@@ -44,15 +44,15 @@ let
 
   failedAssertions = cfg: map (a: a.message) (lib.filter (a: !a.assertion) (evalHm cfg).assertions);
 
-  agA = self.lib.mkAntigravityPlugin pkgs { src = ./fixtures/antigravity-plugin; };
-  agB = self.lib.mkAntigravityPlugin pkgs { src = ./fixtures/antigravity-plugin-b; };
-  cxA = self.lib.mkCodexPlugin pkgs { src = ./fixtures/codex-plugin; };
-  cxB = self.lib.mkCodexPlugin pkgs { src = ./fixtures/codex-plugin-nested; };
+  agA = self.lib.mkAntigravityPlugin pkgs { src = ../fixtures/antigravity-plugin; };
+  agB = self.lib.mkAntigravityPlugin pkgs { src = ../fixtures/antigravity-plugin-b; };
+  cxA = self.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin; };
+  cxB = self.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin-nested; };
   ocSingle = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-single.js;
+    src = ../fixtures/opencode-single.js;
     version = "0.1.0";
   };
-  ocDir = self.lib.mkOpenCodePlugin pkgs { src = ./fixtures/opencode-dir; };
+  ocDir = self.lib.mkOpenCodePlugin pkgs { src = ../fixtures/opencode-dir; };
 
   disabled = evalHm { };
   enabledCfg = {

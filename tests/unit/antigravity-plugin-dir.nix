@@ -8,13 +8,13 @@
 let
   inherit (pkgs) lib;
   pluginA = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
     postPatch = ''
       ln -s rules/AGENTS.md agents-link.md
     '';
   };
   pluginB = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin-b;
+    src = ../fixtures/antigravity-plugin-b;
   };
   dir = self.lib.mkAntigravityPluginDir pkgs {
     plugins = [

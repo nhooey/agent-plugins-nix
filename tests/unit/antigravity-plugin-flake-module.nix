@@ -34,7 +34,7 @@ let
         {
           agent-plugins.antigravityPlugin = {
             enable = true;
-            src = ./fixtures/antigravity-plugin;
+            src = ../fixtures/antigravity-plugin;
             hookModeHelper = true;
           };
           legacyPackages.devshellCommands = if withDevshells then config.devshells.default.commands else [ ];

@@ -7,7 +7,7 @@
 }:
 let
   plugin = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin;
+    src = ../fixtures/claude-plugin;
   };
   modesDeny = pkgs.writeText "hook-modes-deny.json" (builtins.toJSON { check-guard = "deny"; });
   modesRemind = pkgs.writeText "hook-modes-remind.json" (builtins.toJSON { check-guard = "remind"; });

@@ -8,13 +8,13 @@
 let
   inherit (pkgs) lib;
   pluginA = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin;
+    src = ../fixtures/claude-plugin;
     postPatch = ''
       ln -s skills/alpha/SKILL.md alpha-link.md
     '';
   };
   pluginB = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin-b;
+    src = ../fixtures/claude-plugin-b;
   };
   market = self.lib.mkMarketplace pkgs {
     name = "test-market";

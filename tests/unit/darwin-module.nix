@@ -11,13 +11,13 @@
 }:
 let
   inherit (pkgs) lib;
-  claudeA = self.lib.mkClaudePlugin pkgs { src = ./fixtures/claude-plugin; };
-  claudeB = self.lib.mkClaudePlugin pkgs { src = ./fixtures/claude-plugin-b; };
+  claudeA = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin; };
+  claudeB = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin-b; };
   trimmedClaudeA = claudeA.override { excludeSkills = [ "beta" ]; };
-  agA = self.lib.mkAntigravityPlugin pkgs { src = ./fixtures/antigravity-plugin; };
-  cxA = self.lib.mkCodexPlugin pkgs { src = ./fixtures/codex-plugin; };
+  agA = self.lib.mkAntigravityPlugin pkgs { src = ../fixtures/antigravity-plugin; };
+  cxA = self.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin; };
   ocSingle = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-single.js;
+    src = ../fixtures/opencode-single.js;
     version = "0.1.0";
   };
 

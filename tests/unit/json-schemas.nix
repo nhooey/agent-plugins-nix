@@ -9,12 +9,12 @@
 }:
 let
   inherit (pkgs) lib;
-  schemasDir = ../schemas;
+  schemasDir = ../../schemas;
 
-  claudeA = self.lib.mkClaudePlugin pkgs { src = ./fixtures/claude-plugin; };
-  claudeB = self.lib.mkClaudePlugin pkgs { src = ./fixtures/claude-plugin-b; };
-  agA = self.lib.mkAntigravityPlugin pkgs { src = ./fixtures/antigravity-plugin; };
-  cxA = self.lib.mkCodexPlugin pkgs { src = ./fixtures/codex-plugin; };
+  claudeA = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin; };
+  claudeB = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin-b; };
+  agA = self.lib.mkAntigravityPlugin pkgs { src = ../fixtures/antigravity-plugin; };
+  cxA = self.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin; };
 
   claudeMarket = self.lib.mkMarketplace pkgs {
     name = "schema-check-claude";
@@ -98,44 +98,44 @@ let
       name = "plugin-manifest";
       schema = "${schemasDir}/plugin-manifest.v1.schema.json";
       valid = [
-        ./fixtures/claude-plugin/.claude-plugin/plugin.json
-        ./fixtures/claude-plugin-b/.claude-plugin/plugin.json
-        ./fixtures/antigravity-plugin/plugin.json
-        ./fixtures/antigravity-plugin-b/plugin.json
-        ./fixtures/codex-plugin/plugin.json
-        ./fixtures/codex-plugin-nested/.codex-plugin/plugin.json
+        ../fixtures/claude-plugin/.claude-plugin/plugin.json
+        ../fixtures/claude-plugin-b/.claude-plugin/plugin.json
+        ../fixtures/antigravity-plugin/plugin.json
+        ../fixtures/antigravity-plugin-b/plugin.json
+        ../fixtures/codex-plugin/plugin.json
+        ../fixtures/codex-plugin-nested/.codex-plugin/plugin.json
       ];
-      invalid = [ ./fixtures/invalid-json/plugin-manifest-missing-version.json ];
+      invalid = [ ../fixtures/invalid-json/plugin-manifest-missing-version.json ];
     }
     {
       name = "claude-marketplace";
       schema = "${schemasDir}/claude-marketplace.v1.schema.json";
       valid = [ "${claudeMarket}/.claude-plugin/marketplace.json" ];
-      invalid = [ ./fixtures/invalid-json/claude-marketplace-missing-owner.json ];
+      invalid = [ ../fixtures/invalid-json/claude-marketplace-missing-owner.json ];
     }
     {
       name = "codex-marketplace";
       schema = "${schemasDir}/codex-marketplace.v1.schema.json";
       valid = [ "${codexMarket}/marketplace.json" ];
-      invalid = [ ./fixtures/invalid-json/codex-marketplace-bad-source.json ];
+      invalid = [ ../fixtures/invalid-json/codex-marketplace-bad-source.json ];
     }
     {
       name = "antigravity-plugins";
       schema = "${schemasDir}/antigravity-plugins.v1.schema.json";
       valid = [ hmEval.home.file.".gemini/config/plugins.json".source ];
-      invalid = [ ./fixtures/invalid-json/antigravity-plugins-missing-entries.json ];
+      invalid = [ ../fixtures/invalid-json/antigravity-plugins-missing-entries.json ];
     }
     {
       name = "hook-modes";
       schema = "${schemasDir}/hook-modes.v1.schema.json";
       valid = [ hmEval.home.sessionVariables.AGENT_HOOK_MODES ];
-      invalid = [ ./fixtures/invalid-json/hook-modes-invalid-enum.json ];
+      invalid = [ ../fixtures/invalid-json/hook-modes-invalid-enum.json ];
     }
     {
       name = "safety-net-rule";
       schema = "${schemasDir}/safety-net-rule.v1.schema.json";
       valid = [ "${safetyNetHome}/rules/rule.json" ];
-      invalid = [ ./fixtures/invalid-json/safety-net-rule-bad-version.json ];
+      invalid = [ ../fixtures/invalid-json/safety-net-rule-bad-version.json ];
     }
   ];
 

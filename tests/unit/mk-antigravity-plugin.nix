@@ -9,10 +9,10 @@
 let
   inherit (pkgs) lib;
   defaultBuild = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
   };
   filteredWithHookHelper = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
     include = [
       "plugin.json"
       "mcp_config.json"
@@ -24,7 +24,7 @@ let
     postPatch = "echo patched > patched.txt";
   };
   misplacedHooks = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
     postPatch = ''
       rm -f hooks.json
       mkdir -p hooks
@@ -32,7 +32,7 @@ let
     '';
   };
   invalidMcpJson = self.lib.mkAntigravityPlugin pkgs {
-    src = ./fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
     postPatch = ''
       echo '{invalid' > mcp_config.json
     '';

@@ -9,23 +9,23 @@
 let
   inherit (pkgs) lib;
   singleJs = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-single.js;
+    src = ../fixtures/opencode-single.js;
     version = "0.5.0";
   };
   singleTs = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-single.ts;
+    src = ../fixtures/opencode-single.ts;
     name = "renamed-ts-plugin";
     version = "0.6.0";
   };
   dirPlugin = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-dir;
+    src = ../fixtures/opencode-dir;
     include = [
       "package.json"
       "index.js"
     ];
   };
   dirBundled = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-dir;
+    src = ../fixtures/opencode-dir;
     entry = "dist/bundle.js";
     postPatch = ''
       mkdir -p dist
@@ -33,7 +33,7 @@ let
     '';
   };
   missingEntry = self.lib.mkOpenCodePlugin pkgs {
-    src = ./fixtures/opencode-dir;
+    src = ../fixtures/opencode-dir;
     entry = "dist/missing.js";
   };
 in
