@@ -1,8 +1,8 @@
 # Builds the fixture plugins, Home Manager generated files, and (optionally)
 # the Nix-pinned headless harness CLIs (claude-code, codex, opencode) for
-# scripts/harness-integration-test.sh.
+# tests/integration/harness-integration-test.sh.
 {
-  flakePath ? ../.,
+  flakePath ? ../../.,
   system ? builtins.currentSystem,
   includeNixClis ? true,
 }:
@@ -14,22 +14,22 @@ let
   };
   inherit (pkgs) lib;
 
-  claudePlugin = flake.lib.mkClaudePlugin pkgs { src = ../tests/fixtures/claude-plugin; };
+  claudePlugin = flake.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin; };
   claudeMarketplace = flake.lib.mkMarketplace pkgs {
     name = "integration-claude";
     owner = "nix";
     plugins = [ claudePlugin ];
   };
   antigravityPlugin = flake.lib.mkAntigravityPlugin pkgs {
-    src = ../tests/fixtures/antigravity-plugin;
+    src = ../fixtures/antigravity-plugin;
   };
-  codexPlugin = flake.lib.mkCodexPlugin pkgs { src = ../tests/fixtures/codex-plugin; };
+  codexPlugin = flake.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin; };
   opencodeSingle = flake.lib.mkOpenCodePlugin pkgs {
-    src = ../tests/fixtures/opencode-single.js;
+    src = ../fixtures/opencode-single.js;
     name = "agent-plugins-nix-opencode-single-fixture";
     version = "0.1.0";
   };
-  opencodeDir = flake.lib.mkOpenCodePlugin pkgs { src = ../tests/fixtures/opencode-dir; };
+  opencodeDir = flake.lib.mkOpenCodePlugin pkgs { src = ../fixtures/opencode-dir; };
 
   hmEval =
     (lib.evalModules {

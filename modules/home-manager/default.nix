@@ -11,7 +11,7 @@
 }:
 let
   cfg = config.services.agent-plugins;
-  userRuntimes = import ./lib/user-runtimes.nix { inherit lib; };
+  userRuntimes = import ../lib/user-runtimes.nix { inherit lib; };
   artifacts = userRuntimes.mkArtifacts {
     inherit self pkgs cfg;
   };

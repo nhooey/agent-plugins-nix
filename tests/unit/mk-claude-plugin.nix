@@ -8,13 +8,13 @@
 let
   inherit (pkgs) lib;
   full = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin;
+    src = ../fixtures/claude-plugin;
     postPatch = ''
       echo patched > patched.txt
     '';
   };
   filtered = self.lib.mkClaudePlugin pkgs {
-    src = ./fixtures/claude-plugin;
+    src = ../fixtures/claude-plugin;
     include = [
       ".claude-plugin/plugin.json"
       "skills"

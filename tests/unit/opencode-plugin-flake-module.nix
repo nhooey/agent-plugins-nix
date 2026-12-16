@@ -34,7 +34,7 @@ let
         {
           agent-plugins.openCodePlugin = {
             enable = true;
-            src = ./fixtures/opencode-dir;
+            src = ../fixtures/opencode-dir;
             include = [
               "package.json"
               "index.js"

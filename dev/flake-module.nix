@@ -44,7 +44,7 @@
             category = "test";
             name = "harness-integration-test";
             help = "Run headless plugin integration tests against Claude Code, Antigravity, Codex, and OpenCode";
-            command = ''"$PRJ_ROOT/scripts/harness-integration-test.sh" "$@"'';
+            command = ''"$PRJ_ROOT/tests/integration/harness-integration-test.sh" "$@"'';
           }
         ];
       };

@@ -8,13 +8,13 @@
 let
   inherit (pkgs) lib;
   pluginA = self.lib.mkCodexPlugin pkgs {
-    src = ./fixtures/codex-plugin;
+    src = ../fixtures/codex-plugin;
     postPatch = ''
       ln -s skills/alpha/SKILL.md alpha-link.md
     '';
   };
   pluginB = self.lib.mkCodexPlugin pkgs {
-    src = ./fixtures/codex-plugin-nested;
+    src = ../fixtures/codex-plugin-nested;
   };
   market = self.lib.mkCodexMarketplace pkgs {
     name = "codex-market";

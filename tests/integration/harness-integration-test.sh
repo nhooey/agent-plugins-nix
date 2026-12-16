@@ -23,7 +23,7 @@ for arg in "$@"; do
 	esac
 done
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 include_nix_clis=true
 if [ "$use_path" = true ]; then
@@ -33,7 +33,7 @@ fi
 echo "Building fixture bundle and Home Manager outputs..."
 bundle=$(
 	NIXPKGS_ALLOW_UNFREE=1 nix build --no-link --print-out-paths --impure \
-		--file "$repo_root/scripts/harness-fixtures.nix" \
+		--file "$repo_root/tests/integration/harness-fixtures.nix" \
 		--argstr flakePath "$repo_root" \
 		--arg includeNixClis "$include_nix_clis"
 )

@@ -1,4 +1,4 @@
-# Verifies flakeModules.claudePlugin via flake-parts.lib.mkFlake both without and with
+# Verifies flakeModules.codexPlugin via flake-parts.lib.mkFlake both without and with
 # a devshells option declared, and builds the resulting package.
 {
   self,
@@ -15,7 +15,7 @@ let
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ system ];
       imports = [
-        self.flakeModules.claudePlugin
+        self.flakeModules.codexPlugin
       ]
       ++ lib.optional withDevshells (
         { flake-parts-lib, ... }:
@@ -32,14 +32,9 @@ let
       perSystem =
         { config, ... }:
         {
-          agent-plugins.claudePlugin = {
+          agent-plugins.codexPlugin = {
             enable = true;
-            src = ./fixtures/claude-plugin;
-            include = [
-              ".claude-plugin/plugin.json"
-              "hooks"
-            ];
-            postPatch = "echo from-module > module-patched.txt";
+            src = ../fixtures/codex-plugin;
           };
           legacyPackages.devshellCommands = if withDevshells then config.devshells.default.commands else [ ];
         };
@@ -47,26 +42,26 @@ let
 
   withoutDevshell = evalConsumer { withDevshells = false; };
   withDevshell = evalConsumer { withDevshells = true; };
-  pkgWithout = withoutDevshell.packages.${system}.plugin;
-  pkgWith = withDevshell.packages.${system}.plugin;
+  pkgWithout = withoutDevshell.packages.${system}.codex-plugin;
+  pkgWith = withDevshell.packages.${system}.codex-plugin;
   cmds = withDevshell.legacyPackages.${system}.devshellCommands;
 in
 assert lib.assertMsg (
-  pkgWithout.claudePluginName == "agent-plugins-nix-fixture"
+  pkgWithout.codexPluginName == "agent-plugins-nix-codex-fixture"
 ) "withoutDevshell plugin name";
 assert lib.assertMsg (
-  pkgWith.claudePluginName == "agent-plugins-nix-fixture"
+  pkgWith.codexPluginName == "agent-plugins-nix-codex-fixture"
 ) "withDevshell plugin name";
 assert lib.assertMsg (lib.any (
-  c: c.name == "plugin-build" && c.category == "build"
-) cmds) "plugin-build command not registered when devshells option exists";
-pkgs.runCommand "check-claude-plugin-flake-module" { } ''
+  c: c.name == "codex-plugin-build" && c.category == "build"
+) cmds) "codex-plugin-build command not registered";
+pkgs.runCommand "check-codex-plugin-flake-module" { } ''
   source ${helpers}
 
-  assert_exists ${pkgWithout}/.claude-plugin/plugin.json "withoutDevshell manifest"
-  assert_exists ${pkgWithout}/module-patched.txt "postPatch ran"
-  assert_missing ${pkgWithout}/extra-ignored.txt "include filter applied"
-  assert_exists ${pkgWith}/.claude-plugin/plugin.json "withDevshell manifest"
+  assert_exists ${pkgWithout}/plugin.json "withoutDevshell plugin.json"
+  assert_missing ${pkgWithout}/extra-ignored.txt "default include filter applied"
+  assert_missing ${pkgWithout}/lib/hook-mode.sh "hookModeHelper defaults to false"
+  assert_exists ${pkgWith}/plugin.json "withDevshell plugin.json"
 
   touch $out
 ''
