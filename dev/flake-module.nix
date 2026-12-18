@@ -7,11 +7,25 @@
   imports = [
     inputs.devshell.flakeModule
     inputs.treefmt-nix.flakeModule
+    inputs.nix-dev-modules.flakeModules.treefmt-presets
+    inputs.nix-dev-modules.flakeModules.plans-check
   ];
 
   perSystem =
-    { pkgs, ... }:
+    { pkgs, system, ... }:
     {
+      nixDevModules = {
+        treefmtPresets = {
+          enable = true;
+          markdown = false;
+          shfmtIndent = 0;
+        };
+        plansCheck = {
+          enable = true;
+          root = ../.;
+          plansPackage = inputs.declarative-plans.packages.${system}.plans;
+        };
+      };
       checks = import ../tests {
         inherit
           self
@@ -21,11 +35,9 @@
       };
 
       treefmt = {
-        projectRootFile = "flake.nix";
-        programs = {
-          nixfmt.enable = true;
-          shfmt.enable = true;
-        };
+        # tests/integration/harness-fixtures.nix uses impure builtins.getFlake for
+        # headless integration runs, which nixf-diagnose flags as unknown.
+        programs.nixf-diagnose.excludes = [ "tests/integration/harness-fixtures.nix" ];
         settings.global.excludes = [
           ".agents/**"
           ".claude/**"

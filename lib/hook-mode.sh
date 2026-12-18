@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # hook_mode NAME: prints the mode of the hook NAME, `off`, `remind` or `deny`, from the JSON
 # object in the file AGENT_HOOK_MODES names, which the Home Manager or nix-darwin module writes
 # from services.agent-plugins.hookModes. It prints `remind` when the variable, the file or the
@@ -16,6 +17,7 @@
 hook_mode() {
 	local mode=""
 	if [ -n "${AGENT_HOOK_MODES:-}" ] && [ -r "$AGENT_HOOK_MODES" ]; then
+		# shellcheck disable=SC2016
 		mode=$(@jq@ -r --arg name "$1" '.[$name] // empty | strings' "$AGENT_HOOK_MODES" 2>/dev/null) || mode=""
 	fi
 	case "$mode" in
