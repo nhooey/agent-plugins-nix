@@ -1,23 +1,69 @@
 # Shared internal primitives for all runtime plugin builders.
 { lib }:
 rec {
-  # Filter `src` with lib.fileset when `include` is provided; null copies all of `src`.
+  # True when `src` refers to a Nix store path, derivation, or flake input (`outPath`).
+  isStoreSource =
+    src:
+    lib.isDerivation src
+    || (builtins.isAttrs src && src ? outPath)
+    || (builtins.isString src && lib.hasPrefix "${builtins.storeDir}/" src);
+
+  # Normalize and validate a relative path entry for `include`.
+  normalizeIncludePath =
+    caller: p:
+    let
+      trimmed = lib.removeSuffix "/" (lib.removePrefix "./" p);
+      segments = lib.splitString "/" trimmed;
+    in
+    if !builtins.isString p || p == "" then
+      throw "${caller}: `include` entries must be non-empty relative path strings"
+    else if lib.hasPrefix "/" p || builtins.elem ".." segments then
+      throw "${caller}: `include` path '${p}' must stay relative to `src`"
+    else if trimmed == "" then
+      "."
+    else
+      trimmed;
+
+  # Filter `src` when `include` is provided; null returns `src` unchanged.
+  # For Nix paths, uses lib.fileset.toSource so excluded files never enter the store.
+  # For store paths, derivations, and flake inputs (`outPath`), copies selected subpaths
+  # in a derivation so Nix string context and build dependencies stay intact.
   # A path in `include` that does not exist under `src` is skipped.
   filterSource =
     {
       caller,
       src,
       include,
+      pkgs ? null,
     }:
     if include == null then
       src
-    else if !builtins.isPath src then
-      throw "${caller}: `include` needs `src` as a path, such as ./., not ${builtins.typeOf src}"
     else
-      lib.fileset.toSource {
-        root = src;
-        fileset = lib.fileset.unions (lib.filter builtins.pathExists (map (p: src + "/${p}") include));
-      };
+      let
+        normalizedInclude = lib.unique (map (normalizeIncludePath caller) include);
+      in
+      builtins.deepSeq normalizedInclude (
+        if builtins.isPath src then
+          lib.fileset.toSource {
+            root = src;
+            fileset = lib.fileset.unions (
+              lib.filter builtins.pathExists (map (p: src + "/${p}") normalizedInclude)
+            );
+          }
+        else if isStoreSource src then
+          if pkgs == null then
+            throw "${caller}: filtering a store-path `src` with `include` requires `pkgs`"
+          else
+            pkgs.runCommand "${caller}-filtered-src"
+              {
+                srcPath = "${src}";
+              }
+              ''
+                bash ${./filter-source.sh} "$srcPath" "$out" ${lib.escapeShellArgs normalizedInclude}
+              ''
+        else
+          throw "${caller}: `include` needs `src` as a path, store path, derivation, or flake input, not ${builtins.typeOf src}"
+      );
 
   # Read a JSON manifest in place when `src` is a Nix path (avoiding copying the whole
   # source tree into the store) or from "${src}/${relPath}" otherwise, validating required keys.

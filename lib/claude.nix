@@ -19,7 +19,8 @@ in
         # error, so a rename upstream can't silently bring a skill back.
         excludeSkills ? [ ],
         # Paths relative to `src` to copy, leaving the rest of a repository out; null copies
-        # all of `src`. A path that doesn't exist is skipped. Needs `src` as a path, such as ./.
+        # all of `src`. A path that doesn't exist is skipped. Accepts Nix paths, store-path
+        # strings, derivations, and flake inputs.
         include ? null,
         # Shell run in the copy, e.g. to point a hook at a store path.
         postPatch ? "",
@@ -32,7 +33,7 @@ in
         };
         copied = internal.filterSource {
           caller = "mkClaudePlugin";
-          inherit src include;
+          inherit pkgs src include;
         };
       in
       pkgs.runCommand "claude-plugin-${manifest.name}-${manifest.version}"

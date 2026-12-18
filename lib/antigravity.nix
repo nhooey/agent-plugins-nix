@@ -25,7 +25,7 @@ in
         };
         copied = internal.filterSource {
           caller = "mkAntigravityPlugin";
-          inherit src include;
+          inherit pkgs src include;
         };
       in
       pkgs.runCommand "antigravity-plugin-${manifest.name}-${manifest.version}"
