@@ -10,6 +10,9 @@ let
 in
 {
   mk-claude-plugin = import ./unit/mk-claude-plugin.nix { inherit self pkgs helpers; };
+  filter-source-store-path = import ./unit/filter-source-store-path.nix {
+    inherit self pkgs helpers;
+  };
   exclude-skills-unknown-name = import ./unit/exclude-skills-unknown-name.nix {
     inherit self pkgs helpers;
   };

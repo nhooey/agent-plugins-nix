@@ -38,7 +38,7 @@ in
         };
         copied = internal.filterSource {
           caller = "mkCodexPlugin";
-          inherit src include;
+          inherit pkgs src include;
         };
       in
       pkgs.runCommand "codex-plugin-${manifest.name}-${manifest.version}"

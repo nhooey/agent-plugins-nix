@@ -76,7 +76,7 @@ in
               "index.js";
           copied = internal.filterSource {
             caller = "mkOpenCodePlugin";
-            inherit src include;
+            inherit pkgs src include;
           };
         in
         pkgs.runCommand "opencode-plugin-${pluginName}-${pluginVersion}"
