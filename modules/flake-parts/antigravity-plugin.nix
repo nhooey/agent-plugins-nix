@@ -22,16 +22,27 @@ in
         enable = mkEnableOption "building the repository's Antigravity plugin as a package";
         src = mkOption {
           type = types.path;
-          description = "The plugin's root, holding plugin.json, as a path such as ./.";
+          description = "The plugin's root, holding .antigravity-plugin/plugin.json or plugin.json, as a path such as ./.";
         };
         include = mkOption {
           type = types.listOf types.str;
           default = [
+            ".antigravity-plugin"
             "plugin.json"
             "mcp_config.json"
+            "mcp.json"
+            "com.google.antigravity"
             "hooks.json"
-            "rules"
+            "agents"
+            "agents.json"
             "skills"
+            "skills.json"
+            "rules"
+            "rules.json"
+            "sidecars"
+            "themes"
+            "auth.json"
+            "assets"
             "scripts"
           ];
           description = "Paths relative to `src` copied into the plugin; one that doesn't exist is skipped.";

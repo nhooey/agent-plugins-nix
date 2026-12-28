@@ -102,6 +102,7 @@ let
         ../fixtures/claude-plugin-b/.claude-plugin/plugin.json
         ../fixtures/antigravity-plugin/plugin.json
         ../fixtures/antigravity-plugin-b/plugin.json
+        ../fixtures/antigravity-plugin-spec/.antigravity-plugin/plugin.json
         ../fixtures/codex-plugin/plugin.json
         ../fixtures/codex-plugin-nested/.codex-plugin/plugin.json
       ];

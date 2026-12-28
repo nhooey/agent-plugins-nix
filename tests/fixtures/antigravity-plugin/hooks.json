@@ -1,3 +1,5 @@
 {
-  "hooks": {}
+  "fixture-hook": {
+    "PreToolUse": []
+  }
 }
