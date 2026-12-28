@@ -1,0 +1,5 @@
+{
+  "name": "agent-plugins-nix-antigravity-root-shadowed",
+  "version": "0.1.0",
+  "description": "Root manifest shadowed by .antigravity-plugin/plugin.json"
+}

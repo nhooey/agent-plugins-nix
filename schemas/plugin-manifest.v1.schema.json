@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Plugin manifest v1",
-  "description": "Shared contract for plugin.json, .claude-plugin/plugin.json, and .codex-plugin/plugin.json read by agent-plugins-nix builders.",
+  "description": "Shared contract for plugin.json, .antigravity-plugin/plugin.json, .claude-plugin/plugin.json, and .codex-plugin/plugin.json read by agent-plugins-nix builders.",
   "type": "object",
   "required": [
     "name",

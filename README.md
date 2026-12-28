@@ -17,7 +17,7 @@ Single-plugin builders return overridable derivations via `lib.makeOverridable`.
 | Claude Code | `lib.mkClaudePlugin` | Reads `.claude-plugin/plugin.json`; sets `passthru.{claudePluginName,version}`; injects `lib/hook-mode.sh` with pinned `jq` |
 | Claude Code | `lib.mkMarketplace` | Writes `.claude-plugin/marketplace.json` and symlink-free plugin copies |
 | Claude Code | `lib.mkSafetyNetHome` | Writes `rules/rule.json` and `rules/<name>/rulebook.json` as real files |
-| Antigravity | `lib.mkAntigravityPlugin` | Reads `plugin.json`; validates optional `mcp_config.json` and root `hooks.json`; enforces root `hooks.json` invariant; opt-in `hookModeHelper` |
+| Antigravity | `lib.mkAntigravityPlugin` | Reads `.antigravity-plugin/plugin.json` (falling back to root `plugin.json`); validates optional JSON manifests (`mcp_config.json`, `mcp.json`, `com.google.antigravity/mcp_config.json`, `hooks.json`, `agents.json`, `skills.json`, `rules.json`, `auth.json`); rejects `hooks/hooks.json` without root `hooks.json` and Claude-style top-level `"hooks"` wrappers; opt-in `hookModeHelper` |
 | Antigravity | `lib.mkAntigravityPluginDir` | Builds a flat one-level symlink-free store directory for `~/.gemini/config/plugins.json` |
 | OpenAI Codex | `lib.mkCodexPlugin` | Reads `plugin.json` (with `.codex-plugin/plugin.json` fallback); validates optional `.mcp.json`; opt-in `hookModeHelper` |
 | OpenAI Codex | `lib.mkCodexMarketplace` | Writes `marketplace.json` (`source.source = "local"`, `./plugins/<name>`) and symlink-free copies under `plugins/` |
