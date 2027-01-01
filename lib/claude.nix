@@ -1,11 +1,15 @@
 # Builders for Claude Code plugins, marketplaces, and CC Safety Net homes.
 # Each takes `pkgs` first so it works for any system.
-{ lib }:
+{
+  lib,
+  harnessSpecs,
+}:
 let
   internal = import ./internal.nix { inherit lib; };
+  spec = harnessSpecs.claude;
 in
 {
-  # A plugin directory (one holding .claude-plugin/plugin.json) copied into the store, with
+  # A plugin directory (holding `.claude-plugin/plugin.json`) copied into the store, with
   # optional patches, and the hook-mode helper added as lib/hook-mode.sh (see ./hook-mode.sh).
   # The name and version come from the plugin's own manifest. The result is overridable, so a
   # consumer can drop skills it doesn't want from a plugin it loads whole:
@@ -29,7 +33,7 @@ in
         manifest = internal.readJsonManifest {
           caller = "mkClaudePlugin";
           inherit src;
-          relPath = ".claude-plugin/plugin.json";
+          relPath = spec.manifestPath;
         };
         copied = internal.filterSource {
           caller = "mkClaudePlugin";
@@ -48,7 +52,7 @@ in
           cp -r ${copied} $out
           chmod -R u+w $out
           cd $out
-          ${internal.excludeSkillsShell excludeSkills}
+          ${internal.excludeSkillsShellFor spec.skillsDir excludeSkills}
           ${internal.hookModeHelperShell {
             inherit pkgs;
             caller = "mkClaudePlugin";
@@ -89,8 +93,8 @@ in
       names = map (p: p.claudePluginName) plugins;
     };
     pkgs.runCommand "claude-plugin-marketplace-${name}" { } ''
-      mkdir -p $out/.claude-plugin
-      cp ${manifest} $out/.claude-plugin/marketplace.json
+      mkdir -p $out/${lib.escapeShellArg spec.manifestDir}
+      cp ${manifest} $out/${lib.escapeShellArg spec.marketplaceManifestPath}
       ${lib.concatMapStrings (p: ''
         cp -RL ${p} $out/${lib.escapeShellArg p.claudePluginName}
       '') plugins}

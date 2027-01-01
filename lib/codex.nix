@@ -1,12 +1,16 @@
 # Builders for OpenAI Codex CLI plugins and local marketplaces.
 # Each takes `pkgs` first so it works for any system.
-{ lib }:
+{
+  lib,
+  harnessSpecs,
+}:
 let
   internal = import ./internal.nix { inherit lib; };
+  spec = harnessSpecs.codex;
 in
 {
   # A Codex plugin directory (holding plugin.json at the root, or .codex-plugin/plugin.json
-  # as fallback, plus optional .mcp.json, skills/, scripts/) copied into the store.
+  # as fallback, plus optional mcp.json / .mcp.json, skills/, scripts/) copied into the store.
   mkCodexPlugin =
     pkgs:
     lib.makeOverridable (
@@ -18,19 +22,15 @@ in
         postPatch ? "",
       }:
       let
-        rootManifest = if builtins.isPath src then src + "/plugin.json" else "${src}/plugin.json";
-        nestedManifest =
-          if builtins.isPath src then
-            src + "/.codex-plugin/plugin.json"
-          else
-            "${src}/.codex-plugin/plugin.json";
+        resolvePath = relPath: if builtins.isPath src then src + "/${relPath}" else "${src}/${relPath}";
+        matchedManifestRelPath = lib.findFirst (
+          relPath: builtins.pathExists (resolvePath relPath)
+        ) null spec.manifestCandidates;
         manifestRelPath =
-          if builtins.pathExists rootManifest then
-            "plugin.json"
-          else if builtins.pathExists nestedManifest then
-            ".codex-plugin/plugin.json"
+          if matchedManifestRelPath != null then
+            matchedManifestRelPath
           else
-            throw "mkCodexPlugin: neither plugin.json nor .codex-plugin/plugin.json exists in ${toString src}";
+            throw "mkCodexPlugin: neither ${lib.concatStringsSep " nor " spec.manifestCandidates} exists in ${toString src}";
         manifest = internal.readJsonManifest {
           caller = "mkCodexPlugin";
           inherit src;
@@ -54,7 +54,7 @@ in
           cp -r ${copied} $out
           chmod -R u+w $out
           cd $out
-          ${internal.excludeSkillsShell excludeSkills}
+          ${internal.excludeSkillsShellFor spec.skillsDir excludeSkills}
           ${lib.optionalString hookModeHelper (
             internal.hookModeHelperShell {
               inherit pkgs;
@@ -64,9 +64,11 @@ in
           )}
           runHook postPatch
           jq empty ${lib.escapeShellArg manifestRelPath}
-          if [ -e .mcp.json ]; then
-            jq empty .mcp.json
-          fi
+          for mcp_file in ${lib.escapeShellArgs spec.mcpManifestPaths}; do
+            if [ -e "$mcp_file" ]; then
+              jq empty "$mcp_file"
+            fi
+          done
         ''
     );
 
@@ -89,7 +91,7 @@ in
         };
         version = p.version or "0";
       }) plugins;
-      manifest = pkgs.writeText "marketplace.json" (
+      manifest = pkgs.writeText spec.marketplaceManifestName (
         builtins.toJSON {
           inherit name;
           owner.name = owner;
@@ -103,7 +105,7 @@ in
     };
     pkgs.runCommand "codex-plugin-marketplace-${name}" { } ''
       mkdir -p $out/plugins
-      cp ${manifest} $out/marketplace.json
+      cp ${manifest} $out/${lib.escapeShellArg spec.marketplaceManifestName}
       ${lib.concatMapStrings (p: ''
         cp -RL ${p} $out/plugins/${lib.escapeShellArg p.codexPluginName}
       '') plugins}

@@ -1,24 +1,13 @@
 # Builders for native Antigravity plugins and flat one-level plugin directories.
 # Each takes `pkgs` first so it works for any system.
-{ lib }:
+{
+  lib,
+  harnessSpecs,
+}:
 let
   internal = import ./internal.nix { inherit lib; };
-
-  manifestCandidates = [
-    ".antigravity-plugin/plugin.json"
-    "plugin.json"
-  ];
-
-  optionalJsonManifests = [
-    "mcp_config.json"
-    "mcp.json"
-    "com.google.antigravity/mcp_config.json"
-    "hooks.json"
-    "agents.json"
-    "skills.json"
-    "rules.json"
-    "auth.json"
-  ];
+  spec = harnessSpecs.antigravity;
+  claudeHooksPath = harnessSpecs.claude.hooksManifestPath;
 in
 {
   # A native Antigravity plugin directory (holding .antigravity-plugin/plugin.json with
@@ -38,12 +27,12 @@ in
         resolvePath = relPath: if builtins.isPath src then src + "/${relPath}" else "${src}/${relPath}";
         matchedManifestRelPath = lib.findFirst (
           relPath: builtins.pathExists (resolvePath relPath)
-        ) null manifestCandidates;
+        ) null spec.manifestCandidates;
         manifestRelPath =
           if matchedManifestRelPath != null then
             matchedManifestRelPath
           else
-            throw "mkAntigravityPlugin: neither .antigravity-plugin/plugin.json nor plugin.json exists in ${toString src}";
+            throw "mkAntigravityPlugin: neither ${lib.concatStringsSep " nor " spec.manifestCandidates} exists in ${toString src}";
         manifest = internal.readJsonManifest {
           caller = "mkAntigravityPlugin";
           inherit src;
@@ -67,7 +56,7 @@ in
           cp -r ${copied} $out
           chmod -R u+w $out
           cd $out
-          ${internal.excludeSkillsShell excludeSkills}
+          ${internal.excludeSkillsShellFor spec.skillsDir excludeSkills}
           ${lib.optionalString hookModeHelper (
             internal.hookModeHelperShell {
               inherit pkgs;
@@ -76,27 +65,27 @@ in
             }
           )}
           runHook postPatch
-          if [ -e hooks/hooks.json ] && [ ! -e hooks.json ]; then
-            echo "mkAntigravityPlugin: ${manifest.name} has hooks/hooks.json without root hooks.json; Antigravity loads hooks.json from the plugin root" >&2
+          if [ -e ${lib.escapeShellArg claudeHooksPath} ] && [ ! -e ${lib.escapeShellArg spec.hooksManifestPath} ]; then
+            echo "mkAntigravityPlugin: ${manifest.name} has ${claudeHooksPath} without root ${spec.hooksManifestPath}; Antigravity loads ${spec.hooksManifestPath} from the plugin root" >&2
             exit 1
           fi
           jq empty ${lib.escapeShellArg manifestRelPath}
-          for manifest_file in ${lib.escapeShellArgs optionalJsonManifests}; do
+          for manifest_file in ${lib.escapeShellArgs spec.optionalJsonManifests}; do
             if [ -e "$manifest_file" ]; then
               jq empty "$manifest_file"
             fi
           done
-          if [ -e hooks.json ]; then
-            if ! jq -e 'type == "object"' hooks.json >/dev/null; then
-              printf '%s\n' ${lib.escapeShellArg "mkAntigravityPlugin: ${manifest.name} hooks.json must be a JSON object mapping named hook groups to event specs"} >&2
+          if [ -e ${lib.escapeShellArg spec.hooksManifestPath} ]; then
+            if ! jq -e 'type == "object"' ${lib.escapeShellArg spec.hooksManifestPath} >/dev/null; then
+              printf '%s\n' ${lib.escapeShellArg "mkAntigravityPlugin: ${manifest.name} ${spec.hooksManifestPath} must be a JSON object mapping named hook groups to event specs"} >&2
               exit 1
             fi
-            if jq -e 'has("hooks")' hooks.json >/dev/null; then
-              printf '%s\n' ${lib.escapeShellArg ''mkAntigravityPlugin: ${manifest.name} hooks.json uses a Claude-style top-level "hooks" wrapper; name each hook group at the top level instead (e.g. {"my-hook": {"PreToolUse": [...]}})''} >&2
+            if jq -e 'has("hooks")' ${lib.escapeShellArg spec.hooksManifestPath} >/dev/null; then
+              printf '%s\n' ${lib.escapeShellArg ''mkAntigravityPlugin: ${manifest.name} ${spec.hooksManifestPath} uses a Claude-style top-level "hooks" wrapper; name each hook group at the top level instead (e.g. {"my-hook": {"PreToolUse": [...]}})''} >&2
               exit 1
             fi
-            if ! jq -e 'all(.[]; type == "object")' hooks.json >/dev/null; then
-              printf '%s\n' ${lib.escapeShellArg "mkAntigravityPlugin: ${manifest.name} hooks.json top-level entries must be hook group objects"} >&2
+            if ! jq -e 'all(.[]; type == "object")' ${lib.escapeShellArg spec.hooksManifestPath} >/dev/null; then
+              printf '%s\n' ${lib.escapeShellArg "mkAntigravityPlugin: ${manifest.name} ${spec.hooksManifestPath} top-level entries must be hook group objects"} >&2
               exit 1
             fi
           fi

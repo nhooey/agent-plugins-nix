@@ -93,16 +93,18 @@ rec {
     else
       manifest;
 
-  # Shell snippet removing each named skill directory under skills/, failing if any is absent.
-  excludeSkillsShell =
-    excludeSkills:
+  # Shell snippet removing each named skill directory under `skillsDir`, failing if any is absent.
+  excludeSkillsShellFor =
+    skillsDir: excludeSkills:
     lib.concatMapStrings (name: ''
-      if [ ! -e ${lib.escapeShellArg "skills/${name}"} ]; then
-        echo "excludeSkills: skill '${name}' not found under skills/" >&2
+      if [ ! -e ${lib.escapeShellArg "${skillsDir}/${name}"} ]; then
+        echo "excludeSkills: skill '${name}' not found under ${skillsDir}/" >&2
         exit 1
       fi
-      rm -r ${lib.escapeShellArg "skills/${name}"}
+      rm -r ${lib.escapeShellArg "${skillsDir}/${name}"}
     '') excludeSkills;
+
+  excludeSkillsShell = excludeSkillsShellFor "skills";
 
   # Shell snippet injecting lib/hook-mode.sh with @jq@ substituted to the pinned store path.
   hookModeHelperShell =

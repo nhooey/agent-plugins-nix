@@ -10,6 +10,15 @@
     };
 
     systems.url = "github:nix-systems/default";
+
+    agent-harness-specs = {
+      url = "github:nhooey/agent-harness-specs";
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        nixpkgs.follows = "nixpkgs";
+        systems.follows = "systems";
+      };
+    };
   };
 
   outputs =
@@ -41,7 +50,10 @@
       };
 
       flake = {
-        lib = import ./lib { inherit (nixpkgs) lib; };
+        lib = import ./lib {
+          inherit (nixpkgs) lib;
+          harnessRegistry = inputs.agent-harness-specs.lib.registry;
+        };
         darwinModules.default = import ./modules/darwin { inherit self; };
         homeManagerModules.default = import ./modules/home-manager { inherit self; };
         flakeModules = {

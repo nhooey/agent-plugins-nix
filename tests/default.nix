@@ -65,5 +65,6 @@ in
     inherit self pkgs helpers;
     inherit (darwinActivation) evalConfig activationText;
   };
+  harness-specs = import ./unit/harness-specs.nix { inherit self pkgs; };
   json-schemas = import ./unit/json-schemas.nix { inherit self pkgs helpers; };
 }

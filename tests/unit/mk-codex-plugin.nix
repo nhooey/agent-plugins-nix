@@ -26,6 +26,13 @@ let
       echo '{broken' > .mcp.json
     '';
   };
+  badRootMcp = self.lib.mkCodexPlugin pkgs {
+    src = ../fixtures/codex-plugin;
+    postPatch = ''
+      rm -f .mcp.json
+      echo '{broken' > mcp.json
+    '';
+  };
 in
 assert lib.assertMsg (
   rootPlugin.codexPluginName == "agent-plugins-nix-codex-fixture"
@@ -59,6 +66,19 @@ pkgs.runCommand "check-mk-codex-plugin" { nativeBuildInputs = [ pkgs.jq ]; } ''
   set -e
   if [ "$rc" -eq 0 ]; then
     fail "expected invalid .mcp.json build to fail"
+  fi
+
+  set +e
+  (
+    export out="$TMPDIR/bad-codex-root-mcp"
+    export postPatch=${lib.escapeShellArg badRootMcp.postPatch}
+    set -e
+    eval ${lib.escapeShellArg badRootMcp.buildCommand}
+  ) >"$TMPDIR/bad-root-mcp.log" 2>&1
+  rc=$?
+  set -e
+  if [ "$rc" -eq 0 ]; then
+    fail "expected invalid mcp.json build to fail"
   fi
 
   touch $out

@@ -6,6 +6,10 @@
 { flake-parts-lib, lib, ... }:
 let
   inherit (lib) mkEnableOption mkOption types;
+  harnessSpecs = import ../../lib/harness-specs.nix {
+    inherit lib;
+    registry = self.inputs.agent-harness-specs.lib.registry;
+  };
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption (
@@ -23,12 +27,12 @@ in
         enable = mkEnableOption "building the repository's Claude Code plugin as a package";
         src = mkOption {
           type = types.path;
-          description = "The plugin's root, holding .claude-plugin/plugin.json, as a path such as ./.";
+          description = "The plugin's root, holding ${harnessSpecs.claude.manifestPath}, as a path such as ./.";
         };
         include = mkOption {
           type = types.listOf types.str;
           default = [
-            ".claude-plugin/plugin.json"
+            harnessSpecs.claude.manifestPath
             "defaults"
             "hooks"
             "src"

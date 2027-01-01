@@ -11,7 +11,7 @@ Development skills are declared in `.agents/skills.yaml` and reconciled into `.a
 
 ## Repository layout
 
-- `lib/`: Pure Nix builders (`internal.nix`, `hook-mode.sh`, `claude.nix`, `antigravity.nix`, `codex.nix`, `opencode.nix`, `default.nix`).
+- `lib/`: Pure Nix builders and harness-spec projections (`harness-specs.nix`, `internal.nix`, `hook-mode.sh`, `claude.nix`, `antigravity.nix`, `codex.nix`, `opencode.nix`, `default.nix`).
 - `modules/`: Typed module directories: `flake-parts/` consumer modules (`claude-plugin.nix`, `antigravity-plugin.nix`, `codex-plugin.nix`, `opencode-plugin.nix`), shared per-user runtime helpers (`lib/user-runtimes.nix`), `home-manager/default.nix`, and `darwin/default.nix`.
 - `schemas/`: Versioned JSON Schema 2020-12 files (`*.v1.schema.json`) validating plugin manifests and generated config contracts offline.
 - `tests/`: Fixture-based check derivations (`default.nix`, `helpers/helpers.sh`, `helpers/darwin-activation.nix`, `fixtures/`, `integration/`, and `unit/` per-feature check files).

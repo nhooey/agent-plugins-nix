@@ -1,6 +1,8 @@
 # Validates versioned JSON Schema 2020-12 contracts offline with check-jsonschema:
 # - checks every schema against its Draft 2020-12 metaschema
 # - validates fixture manifests and generated builder/module JSON outputs
+# - asserts canonical hook-modes schema enum matches agent-harness-specs
+# - verifies deprecated legacy `deny` still validates during the 1-cascade window
 # - asserts each malformed fixture under tests/fixtures/invalid-json/ is rejected
 {
   self,
@@ -10,6 +12,10 @@
 let
   inherit (pkgs) lib;
   schemasDir = ../../schemas;
+  harnessRegistry = self.inputs.agent-harness-specs.lib.registry;
+  hookModesSchema = lib.importJSON "${schemasDir}/hook-modes.v1.schema.json";
+  canonicalHookModesEnum = (builtins.head hookModesSchema.additionalProperties.oneOf).enum;
+  legacyDenyBranch = builtins.elemAt hookModesSchema.additionalProperties.oneOf 1;
 
   claudeA = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin; };
   claudeB = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin-b; };
@@ -84,7 +90,8 @@ let
                 extraEntries = [ { path = "~/local-plugins"; } ];
               };
               hookModes = {
-                scratchpad-guard = "deny";
+                scratchpad-guard = "block";
+                audit-hint = "remind";
                 reply-lint = "off";
               };
             };
@@ -92,6 +99,12 @@ let
         }
       ];
     }).config;
+
+  legacyDenyFixture = pkgs.writeText "hook-modes-legacy-deny.json" (
+    builtins.toJSON {
+      scratchpad-guard = "deny";
+    }
+  );
 
   cases = [
     {
@@ -129,7 +142,10 @@ let
     {
       name = "hook-modes";
       schema = "${schemasDir}/hook-modes.v1.schema.json";
-      valid = [ hmEval.home.sessionVariables.AGENT_HOOK_MODES ];
+      valid = [
+        hmEval.home.sessionVariables.AGENT_HOOK_MODES
+        legacyDenyFixture
+      ];
       invalid = [ ../fixtures/invalid-json/hook-modes-invalid-enum.json ];
     }
     {
@@ -156,6 +172,11 @@ let
       fi
     '') c.invalid;
 in
+assert lib.assertMsg (canonicalHookModesEnum == harnessRegistry.canonical.lifecycle.hook_modes)
+  "hook-modes.v1.schema.json canonical enum must match agent-harness-specs canonical.lifecycle.hook_modes";
+assert lib.assertMsg (
+  legacyDenyBranch.const == "deny" && legacyDenyBranch.deprecated == true
+) "hook-modes.v1.schema.json must mark legacy deny branch deprecated = true";
 pkgs.runCommand "check-json-schemas" { nativeBuildInputs = [ pkgs.check-jsonschema ]; } ''
   source ${helpers}
 

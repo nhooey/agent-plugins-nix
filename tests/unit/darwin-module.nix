@@ -49,7 +49,7 @@ let
       transparentWrappers = [ "nix" ];
     };
     hookModes = {
-      check-guard = "deny";
+      check-guard = "block";
       check-lint = "off";
     };
     extraSettings = {
@@ -65,6 +65,17 @@ let
   };
   oldName = pkgs.writeText "activation-old-name" (activationText oldNameCfg);
   oldNameWarnings = (evalConfig oldNameCfg).warnings;
+
+  legacyHookModeCfg = {
+    enable = true;
+    managedPlugins = [ claudeA ];
+    hookModes = {
+      check-guard = "deny";
+      check-lint = "off";
+    };
+  };
+  legacyHookMode = pkgs.writeText "activation-legacy-hook-mode" (activationText legacyHookModeCfg);
+  legacyHookModeWarnings = (evalConfig legacyHookModeCfg).warnings;
 
   bothNames = pkgs.writeText "activation-both-names" (activationText {
     enable = true;
@@ -156,6 +167,9 @@ assert lib.assertMsg (
 assert lib.assertMsg (lib.any (
   w: lib.hasInfix "services.agent-plugins.plugins" w && lib.hasInfix "managedPlugins" w
 ) oldNameWarnings) "old plugins alias should warn of rename";
+assert lib.assertMsg (lib.any (
+  w: lib.hasInfix "check-guard" w && lib.hasInfix "deny" w && lib.hasInfix "block" w
+) legacyHookModeWarnings) "legacy deny hookMode should emit deprecation warning";
 pkgs.runCommand "check-darwin-module" { nativeBuildInputs = [ pkgs.jq ]; } ''
   source ${helpers}
 
@@ -175,9 +189,14 @@ pkgs.runCommand "check-darwin-module" { nativeBuildInputs = [ pkgs.jq ]; } ''
   assert_json "$home/rules/rule.json" '.rules == ["no-force-push"] and .transparent_wrappers == ["nix"]' \
     "CC_SAFETY_NET_HOME rule.json"
   modes=$(jq -r '.env.AGENT_HOOK_MODES' "$s")
-  assert_json "$modes" '. == {"check-guard": "deny", "check-lint": "off"}' "AGENT_HOOK_MODES json"
+  assert_json "$modes" '. == {"check-guard": "block", "check-lint": "off"}' "AGENT_HOOK_MODES canonical json"
   assert_json "$s" '.env.CHECK_VAR == "1"' "extraSettings env merged"
   assert_json "$s" '.permissions.deny == ["Bash(rm -rf /)"]' "extraSettings permissions merged"
+
+  s_legacy=$(settings_of ${legacyHookMode} 40-agent-plugins.json)
+  legacy_modes=$(jq -r '.env.AGENT_HOOK_MODES' "$s_legacy")
+  assert_json "$legacy_modes" '. == {"check-guard": "block", "check-lint": "off"}' \
+    "AGENT_HOOK_MODES normalizes legacy deny to block"
 
   s=$(settings_of ${oldName} 40-agent-plugins.json)
   assert_json "$s" '.enabledPlugins == {"agent-plugins-nix-fixture-b@nix-pinned": true}' "old plugins alias works"

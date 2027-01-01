@@ -1,5 +1,5 @@
 # Verifies homeManagerModules.default via standalone nixpkgs.lib.evalModules with minimal
-# home.file, home.sessionVariables, and assertions stubs (no home-manager flake input).
+# home.file, home.sessionVariables, warnings, and assertions stubs (no home-manager flake input).
 {
   self,
   pkgs,
@@ -28,6 +28,10 @@ let
             home.sessionVariables = lib.mkOption {
               type = lib.types.attrsOf lib.types.str;
               default = { };
+            };
+            warnings = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
             };
             assertions = lib.mkOption {
               type = lib.types.listOf lib.types.unspecified;
@@ -81,11 +85,18 @@ let
       manageConfig = false;
     };
     hookModes = {
-      check-guard = "deny";
+      check-guard = "block";
+      audit-hint = "remind";
       reply-lint = "off";
     };
   };
   enabled = evalHm enabledCfg;
+  legacyDenyHm = evalHm {
+    hookModes = {
+      check-guard = "deny";
+      reply-lint = "off";
+    };
+  };
   antigravityDefaults = evalHm {
     antigravity = {
       enable = true;
@@ -136,6 +147,12 @@ assert lib.assertMsg (
 assert lib.assertMsg (
   failedAssertions enabledCfg == [ ]
 ) "valid home-manager config failed assertions: ${builtins.toJSON (failedAssertions enabledCfg)}";
+assert lib.assertMsg (
+  enabled.warnings == [ ]
+) "canonical off/remind/block hookModes should emit no deprecation warnings";
+assert lib.assertMsg (lib.any (
+  w: lib.hasInfix "check-guard" w && lib.hasInfix "deny" w && lib.hasInfix "block" w
+) legacyDenyHm.warnings) "legacy deny hookMode should emit deprecation warning";
 assert lib.assertMsg (
   !(enabled.home.file ? ".gemini/config/config.json")
 ) "antigravity must leave config.json user-owned";
@@ -191,7 +208,10 @@ pkgs.runCommand "check-home-manager-module" { nativeBuildInputs = [ pkgs.jq ]; }
     '.theme == "dark"' "managed opencode.json"
 
   assert_json ${enabled.home.sessionVariables.AGENT_HOOK_MODES} \
-    '. == {"check-guard": "deny", "reply-lint": "off"}' "AGENT_HOOK_MODES file"
+    '. == {"audit-hint": "remind", "check-guard": "block", "reply-lint": "off"}' "AGENT_HOOK_MODES canonical file"
+
+  assert_json ${legacyDenyHm.home.sessionVariables.AGENT_HOOK_MODES} \
+    '. == {"check-guard": "block", "reply-lint": "off"}' "AGENT_HOOK_MODES normalizes legacy deny to block"
 
   touch $out
 ''

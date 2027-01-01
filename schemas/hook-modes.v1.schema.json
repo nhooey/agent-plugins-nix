@@ -4,11 +4,21 @@
   "description": "Contract for the AGENT_HOOK_MODES JSON file read by lib/hook-mode.sh.",
   "type": "object",
   "additionalProperties": {
-    "type": "string",
-    "enum": [
-      "off",
-      "remind",
-      "deny"
+    "oneOf": [
+      {
+        "type": "string",
+        "enum": [
+          "off",
+          "remind",
+          "block"
+        ]
+      },
+      {
+        "type": "string",
+        "const": "deny",
+        "deprecated": true,
+        "description": "Deprecated alias for \"block\"; normalized to \"block\" during the 1-cascade deprecation window."
+      }
     ]
   }
 }

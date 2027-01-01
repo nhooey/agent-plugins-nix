@@ -1,13 +1,67 @@
 # Shared option schemas, assertions, and store artifacts for per-user runtimes
 # (Antigravity, Codex, OpenCode), reused by both homeManagerModules.default and darwinModules.default.
-{ lib }:
+{
+  lib,
+  harnessRegistry,
+}:
 let
   internal = import ../../lib/internal.nix { inherit lib; };
+  harnessSpecs = import ../../lib/harness-specs.nix {
+    inherit lib;
+    registry = harnessRegistry;
+  };
+  antigravitySpec = harnessSpecs.antigravity;
+  codexSpec = harnessSpecs.codex;
+  opencodeSpec = harnessSpecs.opencode;
+
+  # Normalize a hook-modes attrset onto canonical modes (`off`, `remind`, `block`),
+  # mapping deprecated aliases (such as legacy `deny` -> `block`) and returning
+  # deterministic deprecation warnings alongside the normalized map.
+  normalizeHookModes =
+    hookModes:
+    let
+      warnings = lib.concatMap (
+        hookName:
+        let
+          mode = hookModes.${hookName};
+        in
+        lib.optional (harnessSpecs.legacyHookModeAliases ? ${mode}) (
+          let
+            replacement = harnessSpecs.legacyHookModeAliases.${mode};
+          in
+          "services.agent-plugins.hookModes.${hookName}: mode \"${mode}\" is deprecated and normalized to \"${replacement}\"; migrate to \"${replacement}\" before the next bump cascade."
+        )
+      ) (builtins.attrNames hookModes);
+
+      normalized = lib.mapAttrs (_: mode: harnessSpecs.legacyHookModeAliases.${mode} or mode) hookModes;
+    in
+    {
+      inherit normalized warnings;
+    };
+
+  # Resolve hook modes with `lib.warn` attached to the normalized map so every
+  # consumer (even minimal evalModules without `options.warnings`) sees the
+  # deprecation warning at evaluation time.
+  resolveHookModes =
+    hookModes:
+    let
+      res = normalizeHookModes hookModes;
+    in
+    {
+      inherit (res) normalized warnings;
+      value = lib.foldr lib.warn res.normalized res.warnings;
+    };
 in
 {
+  inherit
+    harnessSpecs
+    normalizeHookModes
+    resolveHookModes
+    ;
+
   mkOptions = {
     antigravity = {
-      enable = lib.mkEnableOption "Antigravity plugins registered via ~/.gemini/config/plugins.json";
+      enable = lib.mkEnableOption "Antigravity plugins registered via ~/${antigravitySpec.pluginsManifestPath}";
 
       plugins = lib.mkOption {
         type = lib.types.listOf lib.types.package;
@@ -15,7 +69,7 @@ in
         description = ''
           Antigravity plugin derivations (from lib.mkAntigravityPlugin, or any derivation with
           passthru.antigravityPluginName) combined into a flat store directory and registered
-          in ~/.gemini/config/plugins.json.
+          in ~/${antigravitySpec.pluginsManifestPath}.
         '';
       };
 
@@ -24,19 +78,19 @@ in
         default = [ ];
         description = ''
           List of Antigravity path-entry objects (`{ path = "..."; include_only = [...]; exclude = [...]; }`)
-          written to the `inherits` key of ~/.gemini/config/plugins.json. Omitted when empty.
+          written to the `inherits` key of ~/${antigravitySpec.pluginsManifestPath}. Omitted when empty.
         '';
       };
 
       extraEntries = lib.mkOption {
         type = lib.types.listOf lib.types.attrs;
         default = [ ];
-        description = "Additional path entry objects appended to `entries` in ~/.gemini/config/plugins.json.";
+        description = "Additional path entry objects appended to `entries` in ~/${antigravitySpec.pluginsManifestPath}.";
       };
     };
 
     codex = {
-      enable = lib.mkEnableOption "OpenAI Codex plugins registered via ~/.agents/plugins/marketplace.json";
+      enable = lib.mkEnableOption "OpenAI Codex plugins registered via ~/${codexSpec.marketplaceManifestPath}";
 
       plugins = lib.mkOption {
         type = lib.types.listOf lib.types.package;
@@ -51,7 +105,7 @@ in
         type = lib.types.listOf lib.types.package;
         default = [ ];
         description = ''
-          Codex plugin derivations pre-installed as symlinks under ~/.codex/plugins/<name>
+          Codex plugin derivations pre-installed as symlinks under ~/${codexSpec.preinstallDir}/<name>
           and included in the local Codex marketplace.
         '';
       };
@@ -70,14 +124,14 @@ in
     };
 
     opencode = {
-      enable = lib.mkEnableOption "OpenCode plugins linked into ~/.config/opencode/plugins/";
+      enable = lib.mkEnableOption "OpenCode plugins linked into ~/${opencodeSpec.pluginsDir}/";
 
       plugins = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = [ ];
         description = ''
           Pre-bundled OpenCode plugin derivations (from lib.mkOpenCodePlugin) symlinked into
-          ~/.config/opencode/plugins/<name>.<ext> (single-file) or ~/.config/opencode/plugins/<name> (directory).
+          ~/${opencodeSpec.pluginsDir}/<name>.<ext> (single-file) or ~/${opencodeSpec.pluginsDir}/<name> (directory).
         '';
       };
 
@@ -85,7 +139,7 @@ in
         type = lib.types.bool;
         default = false;
         description = ''
-          Whether to manage ~/.config/opencode/opencode.json. Disabled by default so user-owned
+          Whether to manage ~/${opencodeSpec.configPath}. Disabled by default so user-owned
           OpenCode settings (models, providers, permissions) remain untouched.
         '';
       };
@@ -93,28 +147,24 @@ in
       extraConfig = lib.mkOption {
         type = lib.types.attrs;
         default = { };
-        description = "JSON attributes written to ~/.config/opencode/opencode.json when manageConfig is true.";
+        description = "JSON attributes written to ~/${opencodeSpec.configPath} when manageConfig is true.";
       };
     };
   };
 
   mkHookModesOption = lib.mkOption {
-    type = lib.types.attrsOf (
-      lib.types.enum [
-        "off"
-        "remind"
-        "deny"
-      ]
-    );
+    type = lib.types.attrsOf (lib.types.enum harnessSpecs.acceptedHookModes);
     default = { };
     example = {
-      scratchpad-guard = "deny";
+      scratchpad-guard = "block";
       reply-lint = "off";
     };
     description = ''
-      Each hook's mode, by hook name: `deny` denies the action, `remind` adds context saying
-      what it would have denied and lets it run, `off` does nothing. Written to a store file
-      referenced by AGENT_HOOK_MODES; a hook reads it through lib/hook-mode.sh.
+      Each hook's mode, by hook name: `block` blocks the action, `remind` adds context saying
+      what it would have blocked and lets it run, `off` does nothing. Legacy `deny` is accepted
+      during the 1-cascade deprecation window, emits a warning, and normalizes to `block`.
+      Written to a store file referenced by AGENT_HOOK_MODES; a hook reads it through
+      lib/hook-mode.sh.
     '';
   };
 
@@ -175,23 +225,26 @@ in
         name = cfg.codex.marketplaceName;
         owner = cfg.codex.marketplaceOwner;
         plugins = codexMarketplacePlugins;
-        pathPrefix = "./.agents/plugins/plugins";
+        pathPrefix = codexSpec.marketplacePathPrefix;
       };
 
-      opencodeConfigJson = pkgs.writeText "opencode.json" (builtins.toJSON cfg.opencode.extraConfig);
+      opencodeConfigJson = pkgs.writeText opencodeSpec.configFileName (
+        builtins.toJSON cfg.opencode.extraConfig
+      );
 
       antigravityFiles = lib.optionalAttrs cfg.antigravity.enable {
-        ".gemini/config/plugins.json".source = antigravityPluginsJson;
+        ${antigravitySpec.pluginsManifestPath}.source = antigravityPluginsJson;
       };
 
       codexFiles = lib.optionalAttrs cfg.codex.enable (
         {
-          ".agents/plugins/marketplace.json".source = "${codexMarketplace}/marketplace.json";
-          ".agents/plugins/plugins".source = "${codexMarketplace}/plugins";
+          ${codexSpec.marketplaceManifestPath}.source =
+            "${codexMarketplace}/${codexSpec.marketplaceManifestName}";
+          ${codexSpec.marketplacePluginsDir}.source = "${codexMarketplace}/plugins";
         }
         // lib.listToAttrs (
           map (
-            p: lib.nameValuePair ".codex/plugins/${p.codexPluginName}" { source = p; }
+            p: lib.nameValuePair "${codexSpec.preinstallDir}/${p.codexPluginName}" { source = p; }
           ) cfg.codex.preinstallPlugins
         )
       );
@@ -201,17 +254,17 @@ in
           map (
             p:
             if (p.openCodePluginKind or "directory") == "file" then
-              lib.nameValuePair ".config/opencode/plugins/${p.openCodePluginFile}" {
+              lib.nameValuePair "${opencodeSpec.pluginsDir}/${p.openCodePluginFile}" {
                 source = "${p}/${p.openCodePluginFile}";
               }
             else
-              lib.nameValuePair ".config/opencode/plugins/${p.openCodePluginName}" {
+              lib.nameValuePair "${opencodeSpec.pluginsDir}/${p.openCodePluginName}" {
                 source = p;
               }
           ) cfg.opencode.plugins
         )
         // lib.optionalAttrs cfg.opencode.manageConfig {
-          ".config/opencode/opencode.json".source = opencodeConfigJson;
+          ${opencodeSpec.configPath}.source = opencodeConfigJson;
         }
       );
     in
