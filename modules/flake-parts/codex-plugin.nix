@@ -5,6 +5,11 @@
 { flake-parts-lib, lib, ... }:
 let
   inherit (lib) mkEnableOption mkOption types;
+  harnessSpecs = import ../../lib/harness-specs.nix {
+    inherit lib;
+    registry = self.inputs.agent-harness-specs.lib.registry;
+  };
+  spec = harnessSpecs.codex;
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption (
@@ -22,17 +27,18 @@ in
         enable = mkEnableOption "building the repository's Codex plugin as a package";
         src = mkOption {
           type = types.path;
-          description = "The plugin's root, holding plugin.json or .codex-plugin/plugin.json, as a path such as ./.";
+          description = "The plugin's root, holding ${lib.concatStringsSep " or " spec.manifestCandidates}, as a path such as ./.";
         };
         include = mkOption {
           type = types.listOf types.str;
-          default = [
-            "plugin.json"
-            ".codex-plugin/plugin.json"
-            ".mcp.json"
-            "skills"
-            "scripts"
-          ];
+          default = lib.unique (
+            spec.manifestCandidates
+            ++ spec.mcpManifestPaths
+            ++ [
+              spec.skillsDir
+              "scripts"
+            ]
+          );
           description = "Paths relative to `src` copied into the plugin; one that doesn't exist is skipped.";
         };
         hookModeHelper = mkOption {

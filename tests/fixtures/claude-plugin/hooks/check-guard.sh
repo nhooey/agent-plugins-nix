@@ -12,9 +12,9 @@ if [ "$mode" = "off" ]; then
 fi
 
 if printf '%s' "$input" | grep -q 'forbidden'; then
-	if [ "$mode" = "deny" ]; then
+	if [ "$mode" = "block" ]; then
 		printf '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"blocked by check-guard"}}\n'
 	else
-		printf '{"hookSpecificOutput":{"additionalContext":"check-guard: this command would have been denied"}}\n'
+		printf '{"hookSpecificOutput":{"additionalContext":"check-guard: this command would have been blocked"}}\n'
 	fi
 fi

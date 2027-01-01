@@ -11,12 +11,15 @@
 let
   cfg = config.services.agent-plugins;
   pluginLib = self.lib;
-  userRuntimes = import ../lib/user-runtimes.nix { inherit lib; };
+  userRuntimes = import ../lib/user-runtimes.nix {
+    inherit lib;
+    harnessRegistry = self.inputs.agent-harness-specs.lib.registry;
+  };
   userArtifacts = userRuntimes.mkArtifacts {
     inherit self pkgs cfg;
   };
 
-  dropIns = "/Library/Application Support/ClaudeCode/managed-settings.d";
+  dropIns = userRuntimes.harnessSpecs.claude.darwinManagedSettingsDir;
   marketplace = pluginLib.mkMarketplace pkgs {
     name = cfg.marketplaceName;
     owner = cfg.marketplaceOwner;
@@ -32,7 +35,8 @@ let
     inherit (cfg.ccSafetyNet) rulebooks transparentWrappers;
   };
   # Written even when empty, so every hook finds the file and reads `remind` for itself.
-  hookModesFile = pkgs.writeText "hook-modes.json" (builtins.toJSON cfg.hookModes);
+  hookModesResolved = userRuntimes.resolveHookModes cfg.hookModes;
+  hookModesFile = pkgs.writeText "hook-modes.json" (builtins.toJSON hookModesResolved.value);
   settings = lib.recursiveUpdate {
     extraKnownMarketplaces.${cfg.marketplaceName}.source = {
       source = "directory";
@@ -180,6 +184,9 @@ in
   };
 
   config = lib.mkMerge [
+    {
+      warnings = hookModesResolved.warnings;
+    }
     (lib.mkIf cfg.enable {
       assertions = [
         {

@@ -1,5 +1,6 @@
-# Verifies lib/hook-mode.sh injected by mkClaudePlugin: off, remind, and deny modes
-# with pinned jq (no jq on PATH), plus fallback to remind on missing/unknown values.
+# Verifies lib/hook-mode.sh injected by mkClaudePlugin: canonical off, remind, and block
+# modes plus legacy deny -> block normalization with pinned jq (no jq on PATH), and
+# fallback to remind on missing/unknown values.
 {
   self,
   pkgs,
@@ -9,12 +10,13 @@ let
   plugin = self.lib.mkClaudePlugin pkgs {
     src = ../fixtures/claude-plugin;
   };
-  modesDeny = pkgs.writeText "hook-modes-deny.json" (builtins.toJSON { check-guard = "deny"; });
+  modesBlock = pkgs.writeText "hook-modes-block.json" (builtins.toJSON { check-guard = "block"; });
+  modesLegacyDeny = pkgs.writeText "hook-modes-deny.json" (builtins.toJSON { check-guard = "deny"; });
   modesRemind = pkgs.writeText "hook-modes-remind.json" (builtins.toJSON { check-guard = "remind"; });
   modesOff = pkgs.writeText "hook-modes-off.json" (builtins.toJSON { check-guard = "off"; });
   modesEmpty = pkgs.writeText "hook-modes-empty.json" (builtins.toJSON { });
   modesInvalid = pkgs.writeText "hook-modes-invalid.json" (
-    builtins.toJSON { check-guard = "block"; }
+    builtins.toJSON { check-guard = "allow"; }
   );
 in
 pkgs.runCommand "check-hook-mode" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -31,20 +33,25 @@ pkgs.runCommand "check-hook-mode" { nativeBuildInputs = [ pkgs.jq ]; } ''
       ${pkgs.bash}/bin/bash ${plugin}/lib/hook-mode.sh "$2"
   }
 
-  got=$(run_hook ${modesDeny} 'echo forbidden')
+  got=$(run_hook ${modesBlock} 'echo forbidden')
   echo "$got" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null \
-    || fail "deny mode did not deny: $got"
-  got=$(run_hook ${modesDeny} 'echo fine')
-  test -z "$got" || fail "deny mode produced output on harmless command: $got"
+    || fail "block mode did not block: $got"
+  got=$(run_hook ${modesBlock} 'echo fine')
+  test -z "$got" || fail "block mode produced output on harmless command: $got"
+
+  got=$(run_hook ${modesLegacyDeny} 'echo forbidden')
+  echo "$got" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null \
+    || fail "legacy deny mode did not normalize to block: $got"
 
   got=$(run_hook ${modesRemind} 'echo forbidden')
-  echo "$got" | jq -e '(.hookSpecificOutput | has("permissionDecision") | not) and (.hookSpecificOutput.additionalContext | contains("would have been denied"))' >/dev/null \
+  echo "$got" | jq -e '(.hookSpecificOutput | has("permissionDecision") | not) and (.hookSpecificOutput.additionalContext | contains("would have been blocked"))' >/dev/null \
     || fail "remind mode did not add context only: $got"
 
   got=$(run_hook ${modesOff} 'echo forbidden')
   test -z "$got" || fail "off mode produced output: $got"
 
-  test "$(mode_of ${modesDeny} check-guard)" = "deny" || fail "direct invocation deny"
+  test "$(mode_of ${modesBlock} check-guard)" = "block" || fail "direct invocation block"
+  test "$(mode_of ${modesLegacyDeny} check-guard)" = "block" || fail "direct invocation legacy deny -> block"
   test "$(mode_of ${modesRemind} check-guard)" = "remind" || fail "direct invocation remind"
   test "$(mode_of ${modesOff} check-guard)" = "off" || fail "direct invocation off"
   test "$(mode_of ${modesEmpty} check-guard)" = "remind" || fail "empty map falls back to remind"

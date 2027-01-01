@@ -6,17 +6,22 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
 let
   cfg = config.services.agent-plugins;
-  userRuntimes = import ../lib/user-runtimes.nix { inherit lib; };
+  userRuntimes = import ../lib/user-runtimes.nix {
+    inherit lib;
+    harnessRegistry = self.inputs.agent-harness-specs.lib.registry;
+  };
   artifacts = userRuntimes.mkArtifacts {
     inherit self pkgs cfg;
   };
   hookModesEnabled = cfg.hookModes != { } || artifacts.anyEnabled;
-  hookModesFile = pkgs.writeText "hook-modes.json" (builtins.toJSON cfg.hookModes);
+  hookModesResolved = userRuntimes.resolveHookModes cfg.hookModes;
+  hookModesFile = pkgs.writeText "hook-modes.json" (builtins.toJSON hookModesResolved.value);
 in
 {
   options.services.agent-plugins = userRuntimes.mkOptions // {
@@ -27,6 +32,9 @@ in
     {
       assertions = artifacts.assertions;
     }
+    (lib.optionalAttrs (options ? warnings) {
+      warnings = hookModesResolved.warnings;
+    })
     (lib.mkIf artifacts.anyEnabled {
       home.file = artifacts.files;
     })

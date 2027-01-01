@@ -5,6 +5,11 @@
 { flake-parts-lib, lib, ... }:
 let
   inherit (lib) mkEnableOption mkOption types;
+  harnessSpecs = import ../../lib/harness-specs.nix {
+    inherit lib;
+    registry = self.inputs.agent-harness-specs.lib.registry;
+  };
+  spec = harnessSpecs.antigravity;
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption (
@@ -22,20 +27,20 @@ in
         enable = mkEnableOption "building the repository's Antigravity plugin as a package";
         src = mkOption {
           type = types.path;
-          description = "The plugin's root, holding .antigravity-plugin/plugin.json or plugin.json, as a path such as ./.";
+          description = "The plugin's root, holding ${lib.concatStringsSep " or " spec.manifestCandidates}, as a path such as ./.";
         };
         include = mkOption {
           type = types.listOf types.str;
-          default = [
+          default = lib.unique [
             ".antigravity-plugin"
             "plugin.json"
             "mcp_config.json"
             "mcp.json"
             "com.google.antigravity"
-            "hooks.json"
+            spec.hooksManifestPath
             "agents"
             "agents.json"
-            "skills"
+            spec.skillsDir
             "skills.json"
             "rules"
             "rules.json"

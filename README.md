@@ -19,7 +19,7 @@ Single-plugin builders return overridable derivations via `lib.makeOverridable`.
 | Claude Code | `lib.mkSafetyNetHome` | Writes `rules/rule.json` and `rules/<name>/rulebook.json` as real files |
 | Antigravity | `lib.mkAntigravityPlugin` | Reads `.antigravity-plugin/plugin.json` (falling back to root `plugin.json`); validates optional JSON manifests (`mcp_config.json`, `mcp.json`, `com.google.antigravity/mcp_config.json`, `hooks.json`, `agents.json`, `skills.json`, `rules.json`, `auth.json`); rejects `hooks/hooks.json` without root `hooks.json` and Claude-style top-level `"hooks"` wrappers; opt-in `hookModeHelper` |
 | Antigravity | `lib.mkAntigravityPluginDir` | Builds a flat one-level symlink-free store directory for `~/.gemini/config/plugins.json` |
-| OpenAI Codex | `lib.mkCodexPlugin` | Reads `plugin.json` (with `.codex-plugin/plugin.json` fallback); validates optional `.mcp.json`; opt-in `hookModeHelper` |
+| OpenAI Codex | `lib.mkCodexPlugin` | Reads `plugin.json` (with `.codex-plugin/plugin.json` fallback); validates optional `mcp.json` and `.mcp.json`; opt-in `hookModeHelper` |
 | OpenAI Codex | `lib.mkCodexMarketplace` | Writes `marketplace.json` (`source.source = "local"`, `./plugins/<name>`) and symlink-free copies under `plugins/` |
 | OpenCode | `lib.mkOpenCodePlugin` | Packages single-file (`.js`/`.ts`) or directory (`package.json`) JS/TS plugins; verifies entry point; does not inject `lib/hook-mode.sh` |
 
@@ -36,13 +36,13 @@ Each flake module exposes options under `perSystem.agent-plugins.*`, builds `pac
 
 ### Activation modules (`homeManagerModules.default`, `darwinModules.default`)
 
-Both modules configure options under `services.agent-plugins`:
+Both modules configure options under `services.agent-plugins` with runtime paths, plugin surface locations, and canonical hook modes projected from [`agent-harness-specs`](https://github.com/nhooey/agent-harness-specs) (`inputs.agent-harness-specs.lib.registry`, IFD-free):
 
 - **`homeManagerModules.default`**: Manages per-user files via `home.file` and `home.sessionVariables.AGENT_HOOK_MODES`:
   - `services.agent-plugins.antigravity.{enable,plugins,inherits,extraEntries}` -> `~/.gemini/config/plugins.json` (leaves `~/.gemini/config/config.json` user-owned).
   - `services.agent-plugins.codex.{enable,plugins,preinstallPlugins,marketplaceName,marketplaceOwner}` -> `~/.agents/plugins/marketplace.json`, `~/.agents/plugins/plugins`, and optional `~/.codex/plugins/<name>` (leaves `~/.codex/config.toml` user-owned).
   - `services.agent-plugins.opencode.{enable,plugins,manageConfig,extraConfig}` -> `~/.config/opencode/plugins/<name>.<ext>` or `<name>/` (leaves `~/.config/opencode/opencode.json` user-owned unless `manageConfig = true`).
-  - `services.agent-plugins.hookModes` -> `home.sessionVariables.AGENT_HOOK_MODES` (`off`, `remind`, `deny`).
+  - `services.agent-plugins.hookModes` -> `home.sessionVariables.AGENT_HOOK_MODES` (`off`, `remind`, `block`; legacy `deny` emits a deprecation warning and normalizes to `block`).
 - **`darwinModules.default`**: Manages root-owned Claude Code settings at `/Library/Application Support/ClaudeCode/managed-settings.d/` (`enable`, `managedPlugins`, `userPlugins`, `marketplaceName`, `marketplaceOwner`, `ccSafetyNet.{rulebooks,transparentWrappers}`, `hookModes`, `extraSettings`, `dropInName`), plus optional per-user `antigravity`, `codex`, and `opencode` submodules for macOS hosts without Home Manager (configured with `user` or `system.primaryUser`).
 
 ## Consumer examples
@@ -84,7 +84,7 @@ Swap `claudePlugin` for `antigravityPlugin`, `codexPlugin`, or `openCodePlugin` 
       enable = true;
       plugins = [ myOpenCodePlugin ];
     };
-    hookModes.scratchpad-guard = "deny";
+    hookModes.scratchpad-guard = "block";
   };
 }
 ```
@@ -98,7 +98,7 @@ Swap `claudePlugin` for `antigravityPlugin`, `codexPlugin`, or `openCodePlugin` 
   services.agent-plugins = {
     enable = true;
     managedPlugins = [ myClaudePlugin ];
-    hookModes.scratchpad-guard = "deny";
+    hookModes.scratchpad-guard = "block";
   };
 }
 ```

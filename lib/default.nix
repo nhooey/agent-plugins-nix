@@ -1,10 +1,17 @@
 # Public builder library exported as flake.lib.
-{ lib }:
+{
+  lib,
+  harnessRegistry,
+}:
 let
-  claude = import ./claude.nix { inherit lib; };
-  antigravity = import ./antigravity.nix { inherit lib; };
-  codex = import ./codex.nix { inherit lib; };
-  opencode = import ./opencode.nix { inherit lib; };
+  harnessSpecs = import ./harness-specs.nix {
+    inherit lib;
+    registry = harnessRegistry;
+  };
+  claude = import ./claude.nix { inherit lib harnessSpecs; };
+  antigravity = import ./antigravity.nix { inherit lib harnessSpecs; };
+  codex = import ./codex.nix { inherit lib harnessSpecs; };
+  opencode = import ./opencode.nix { inherit lib harnessSpecs; };
 in
 {
   inherit (claude)

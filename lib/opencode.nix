@@ -1,8 +1,12 @@
 # Builder for pre-bundled OpenCode JS/TS plugins (single-file or directory).
 # Takes `pkgs` first so it works for any system. Does not inject lib/hook-mode.sh.
-{ lib }:
+{
+  lib,
+  harnessSpecs,
+}:
 let
   internal = import ./internal.nix { inherit lib; };
+  spec = harnessSpecs.opencode;
 in
 {
   mkOpenCodePlugin =
@@ -18,11 +22,12 @@ in
       }:
       let
         fileName = if lib.isDerivation src && src ? name then src.name else baseNameOf (toString src);
-        isSingleFile = lib.hasSuffix ".js" fileName || lib.hasSuffix ".ts" fileName;
+        matchedExt = lib.findFirst (ext: lib.hasSuffix ".${ext}" fileName) null spec.singleFileExtensions;
+        isSingleFile = matchedExt != null;
       in
       if isSingleFile then
         let
-          ext = if lib.hasSuffix ".ts" fileName then "ts" else "js";
+          ext = matchedExt;
           pluginName = if name != null then name else lib.removeSuffix ".${ext}" fileName;
           pluginVersion = if version != null then version else "0.0.0";
           targetFile = "${pluginName}.${ext}";
@@ -73,7 +78,7 @@ in
             else if pkgJson ? main && builtins.isString pkgJson.main && pkgJson.main != "" then
               pkgJson.main
             else
-              "index.js";
+              spec.defaultEntry;
           copied = internal.filterSource {
             caller = "mkOpenCodePlugin";
             inherit pkgs src include;
