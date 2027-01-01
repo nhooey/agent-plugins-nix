@@ -125,6 +125,18 @@ let
   };
   multiRuntime = pkgs.writeText "activation-multi-runtime" (activationText multiRuntimeCfg);
 
+  antigravityNoPluginsDirCfg = {
+    user = "alice";
+    antigravity = {
+      enable = true;
+      plugins = [ agA ];
+      linkIntoPluginsDir = false;
+    };
+  };
+  antigravityNoPluginsDir = pkgs.writeText "activation-antigravity-no-plugins-dir" (
+    activationText antigravityNoPluginsDirCfg
+  );
+
   missingUser = failedAssertions {
     antigravity = {
       enable = true;
@@ -148,6 +160,8 @@ assert lib.assertMsg (
 ) "disjoint managedPlugins and userPlugins failed an assertion";
 assert lib.assertMsg (failedAssertions multiRuntimeCfg == [ ])
   "valid multi-runtime darwin config failed assertions: ${builtins.toJSON (failedAssertions multiRuntimeCfg)}";
+assert lib.assertMsg (failedAssertions antigravityNoPluginsDirCfg == [ ])
+  "valid linkIntoPluginsDir = false darwin config failed assertions: ${builtins.toJSON (failedAssertions antigravityNoPluginsDirCfg)}";
 assert lib.assertMsg (
   lib.length missingUser == 1
 ) "enabling per-user runtime without user/primaryUser should fail an assertion";
@@ -208,6 +222,13 @@ pkgs.runCommand "check-darwin-module" { nativeBuildInputs = [ pkgs.jq ]; } ''
 
   grep -Fq "/Users/alice/.gemini/config/plugins.json" ${multiRuntime} \
     || fail "multi-runtime activation missing antigravity plugins.json link"
+  grep -Fq "/Users/alice/.gemini/config/plugins/agent-plugins-nix-antigravity-fixture" ${multiRuntime} \
+    || fail "multi-runtime activation missing antigravity plugins dir link"
+  grep -Fq "/Users/alice/.gemini/config/plugins.json" ${antigravityNoPluginsDir} \
+    || fail "linkIntoPluginsDir = false activation missing antigravity plugins.json link"
+  if grep -Fq "/Users/alice/.gemini/config/plugins/agent-plugins-nix-antigravity-fixture" ${antigravityNoPluginsDir}; then
+    fail "linkIntoPluginsDir = false should not link into .gemini/config/plugins/"
+  fi
   grep -Fq "/Users/alice/.agents/plugins/marketplace.json" ${multiRuntime} \
     || fail "multi-runtime activation missing codex marketplace.json link"
   grep -Fq "/Users/alice/.codex/plugins/agent-plugins-nix-codex-fixture" ${multiRuntime} \

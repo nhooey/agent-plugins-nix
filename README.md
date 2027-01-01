@@ -39,7 +39,7 @@ Each flake module exposes options under `perSystem.agent-plugins.*`, builds `pac
 Both modules configure options under `services.agent-plugins` with runtime paths, plugin surface locations, and canonical hook modes projected from [`agent-harness-specs`](https://github.com/nhooey/agent-harness-specs) (`inputs.agent-harness-specs.lib.registry`, IFD-free):
 
 - **`homeManagerModules.default`**: Manages per-user files via `home.file` and `home.sessionVariables.AGENT_HOOK_MODES`:
-  - `services.agent-plugins.antigravity.{enable,plugins,inherits,extraEntries}` -> `~/.gemini/config/plugins.json` (leaves `~/.gemini/config/config.json` user-owned).
+  - `services.agent-plugins.antigravity.{enable,plugins,linkIntoPluginsDir,inherits,extraEntries}` -> `~/.gemini/config/plugins/<name>` (by default, via `linkIntoPluginsDir = true`) and `~/.gemini/config/plugins.json` (leaves `~/.gemini/config/config.json` user-owned).
   - `services.agent-plugins.codex.{enable,plugins,preinstallPlugins,marketplaceName,marketplaceOwner}` -> `~/.agents/plugins/marketplace.json`, `~/.agents/plugins/plugins`, and optional `~/.codex/plugins/<name>` (leaves `~/.codex/config.toml` user-owned).
   - `services.agent-plugins.opencode.{enable,plugins,manageConfig,extraConfig}` -> `~/.config/opencode/plugins/<name>.<ext>` or `<name>/` (leaves `~/.config/opencode/opencode.json` user-owned unless `manageConfig = true`).
   - `services.agent-plugins.hookModes` -> `home.sessionVariables.AGENT_HOOK_MODES` (`off`, `remind`, `block`; legacy `deny` emits a deprecation warning and normalizes to `block`).

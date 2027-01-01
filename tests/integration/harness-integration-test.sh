@@ -84,13 +84,13 @@ if [ -n "$agy_bin" ]; then
 	ag_dir="$(jq -r '.entries[0].path' "$tmp_home/.gemini/config/plugins.json")"
 	test -f "$ag_dir/agent-plugins-nix-antigravity-fixture/plugin.json" ||
 		fail "Home Manager plugins.json entry does not resolve to agent-plugins-nix-antigravity-fixture/plugin.json"
+	test -f "$tmp_home/.gemini/config/plugins/agent-plugins-nix-antigravity-fixture/plugin.json" ||
+		fail "Home Manager did not link agent-plugins-nix-antigravity-fixture into ~/.gemini/config/plugins/"
 
-	mkdir -p "$tmp_home/.gemini/config/plugins"
-	ln -s "$bundle/antigravity-plugin" "$tmp_home/.gemini/config/plugins/agent-plugins-nix-antigravity-fixture"
 	ag_list="$(HOME="$tmp_home" "$agy_bin" plugin list --json)"
-	printf '%s' "$ag_list" | jq -e '.[0].name == "agent-plugins-nix-antigravity-fixture" and .[0].enabled == true and (.[0].skills | sort == ["alpha", "beta"])' >/dev/null ||
+	printf '%s' "$ag_list" | jq -e 'length == 1 and .[0].name == "agent-plugins-nix-antigravity-fixture" and .[0].enabled == true and (.[0].skills | sort == ["alpha", "beta"])' >/dev/null ||
 		fail "agy plugin list unexpected output: $ag_list"
-	pass "Antigravity validates plugin, Home Manager plugins.json, and plugin list discovery"
+	pass "Antigravity validates plugin, Home Manager plugins dir + plugins.json, and plugin list discovery"
 else
 	echo "SKIP: agy not found on PATH"
 fi
