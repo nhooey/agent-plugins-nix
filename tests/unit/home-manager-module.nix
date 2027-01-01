@@ -103,6 +103,13 @@ let
       plugins = [ agA ];
     };
   };
+  antigravityNoPluginsDir = evalHm {
+    antigravity = {
+      enable = true;
+      plugins = [ agA ];
+      linkIntoPluginsDir = false;
+    };
+  };
   opencodeManaged = evalHm {
     opencode = {
       enable = true;
@@ -157,6 +164,19 @@ assert lib.assertMsg (
   !(enabled.home.file ? ".gemini/config/config.json")
 ) "antigravity must leave config.json user-owned";
 assert lib.assertMsg (
+  enabled.home.file ? ".gemini/config/plugins/agent-plugins-nix-antigravity-fixture"
+  && enabled.home.file ? ".gemini/config/plugins/agent-plugins-nix-antigravity-fixture-b"
+) "antigravity symlinks plugins into .gemini/config/plugins/<name> by default";
+assert lib.assertMsg (
+  antigravityDefaults.home.file ? ".gemini/config/plugins/agent-plugins-nix-antigravity-fixture"
+) "antigravity defaults symlink plugins into .gemini/config/plugins/<name>";
+assert lib.assertMsg (
+  !(
+    antigravityNoPluginsDir.home.file ? ".gemini/config/plugins/agent-plugins-nix-antigravity-fixture"
+  )
+  && antigravityNoPluginsDir.home.file ? ".gemini/config/plugins.json"
+) "antigravity omits .gemini/config/plugins/<name> when linkIntoPluginsDir = false";
+assert lib.assertMsg (
   !(enabled.home.file ? ".codex/config.toml")
 ) "codex must leave config.toml user-owned";
 assert lib.assertMsg (
@@ -184,6 +204,16 @@ pkgs.runCommand "check-home-manager-module" { nativeBuildInputs = [ pkgs.jq ]; }
   ag_dir=$(jq -r '.entries[0].path' "$ag_json")
   assert_exists "$ag_dir/agent-plugins-nix-antigravity-fixture/plugin.json" "antigravity plugin A in store dir"
   assert_exists "$ag_dir/agent-plugins-nix-antigravity-fixture-b/plugin.json" "antigravity plugin B in store dir"
+  assert_exists ${
+    enabled.home.file.".gemini/config/plugins/agent-plugins-nix-antigravity-fixture".source
+  }/plugin.json "antigravity plugin A linked into .gemini/config/plugins/"
+  assert_exists ${
+    enabled.home.file.".gemini/config/plugins/agent-plugins-nix-antigravity-fixture-b".source
+  }/plugin.json "antigravity plugin B linked into .gemini/config/plugins/"
+  [ "${
+    enabled.home.file.".gemini/config/plugins/agent-plugins-nix-antigravity-fixture".source
+  }" = "$ag_dir/agent-plugins-nix-antigravity-fixture" ] \
+    || fail "antigravity plugins dir symlink target should match plugins.json store dir"
 
   cx_json=${enabled.home.file.".agents/plugins/marketplace.json".source}
   assert_json "$cx_json" '.name == "hm-codex" and .owner.name == "hm-owner" and ([.plugins[].name] == ["agent-plugins-nix-codex-fixture", "agent-plugins-nix-codex-fixture-nested"]) and (.plugins[0].source.path == "./.agents/plugins/plugins/agent-plugins-nix-codex-fixture")' \

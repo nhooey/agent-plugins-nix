@@ -61,15 +61,28 @@ in
 
   mkOptions = {
     antigravity = {
-      enable = lib.mkEnableOption "Antigravity plugins registered via ~/${antigravitySpec.pluginsManifestPath}";
+      enable = lib.mkEnableOption "Antigravity plugins linked into ~/${antigravitySpec.pluginsDir}/ and registered via ~/${antigravitySpec.pluginsManifestPath}";
 
       plugins = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = [ ];
         description = ''
           Antigravity plugin derivations (from lib.mkAntigravityPlugin, or any derivation with
-          passthru.antigravityPluginName) combined into a flat store directory and registered
-          in ~/${antigravitySpec.pluginsManifestPath}.
+          passthru.antigravityPluginName) combined into a flat store directory, symlinked into
+          ~/${antigravitySpec.pluginsDir}/<name> when linkIntoPluginsDir is true, and registered in
+          ~/${antigravitySpec.pluginsManifestPath}.
+        '';
+      };
+
+      linkIntoPluginsDir = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Whether to symlink each plugin into ~/${antigravitySpec.pluginsDir}/<name> (pointing into
+          the same store directory referenced by ~/${antigravitySpec.pluginsManifestPath} so both
+          discovery paths resolve to the same canonical files and deduplicate cleanly). Enabled by
+          default so `agy plugin list` and `/plugin` discover Nix-managed plugins while
+          ~/.gemini/config/config.json stays user-owned.
         '';
       };
 
@@ -232,9 +245,21 @@ in
         builtins.toJSON cfg.opencode.extraConfig
       );
 
-      antigravityFiles = lib.optionalAttrs cfg.antigravity.enable {
-        ${antigravitySpec.pluginsManifestPath}.source = antigravityPluginsJson;
-      };
+      antigravityFiles = lib.optionalAttrs cfg.antigravity.enable (
+        {
+          ${antigravitySpec.pluginsManifestPath}.source = antigravityPluginsJson;
+        }
+        // lib.optionalAttrs cfg.antigravity.linkIntoPluginsDir (
+          lib.listToAttrs (
+            map (
+              p:
+              lib.nameValuePair "${antigravitySpec.pluginsDir}/${p.antigravityPluginName}" {
+                source = "${antigravityPluginDir}/${p.antigravityPluginName}";
+              }
+            ) cfg.antigravity.plugins
+          )
+        )
+      );
 
       codexFiles = lib.optionalAttrs cfg.codex.enable (
         {
