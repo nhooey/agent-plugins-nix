@@ -12,6 +12,7 @@ let
   antigravity = import ./antigravity.nix { inherit lib harnessSpecs; };
   codex = import ./codex.nix { inherit lib harnessSpecs; };
   opencode = import ./opencode.nix { inherit lib harnessSpecs; };
+  multiHarness = import ./multi-harness.nix { inherit lib harnessSpecs; };
 in
 {
   inherit (claude)
@@ -29,5 +30,8 @@ in
     ;
   inherit (opencode)
     mkOpenCodePlugin
+    ;
+  inherit (multiHarness)
+    mkMultiHarnessPlugin
     ;
 }

@@ -14,7 +14,7 @@ let
   codexSpec = harnessSpecs.codex;
   opencodeSpec = harnessSpecs.opencode;
 
-  # Normalize a hook-modes attrset onto canonical modes (`off`, `remind`, `block`),
+  # Normalize a hook-modes attrset onto canonical modes (`off`, `remind`, `review`, `block`),
   # mapping deprecated aliases (such as legacy `deny` -> `block`) and returning
   # deterministic deprecation warnings alongside the normalized map.
   normalizeHookModes =
@@ -173,11 +173,11 @@ in
       reply-lint = "off";
     };
     description = ''
-      Each hook's mode, by hook name: `block` blocks the action, `remind` adds context saying
-      what it would have blocked and lets it run, `off` does nothing. Legacy `deny` is accepted
-      during the 1-cascade deprecation window, emits a warning, and normalizes to `block`.
-      Written to a store file referenced by AGENT_HOOK_MODES; a hook reads it through
-      lib/hook-mode.sh.
+      Each hook's mode, by hook name: `block` blocks the action, `review` prompts for interactive
+      review/approval before running, `remind` adds context saying what it would have blocked and
+      lets it run, `off` does nothing. Legacy `deny` is accepted during the 1-cascade deprecation
+      window, emits a warning, and normalizes to `block`. Written to a store file referenced by
+      AGENT_HOOK_MODES; a hook reads it through lib/hook-mode.sh.
     '';
   };
 

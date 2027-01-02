@@ -21,6 +21,11 @@ let
   claudeB = self.lib.mkClaudePlugin pkgs { src = ../fixtures/claude-plugin-b; };
   agA = self.lib.mkAntigravityPlugin pkgs { src = ../fixtures/antigravity-plugin; };
   cxA = self.lib.mkCodexPlugin pkgs { src = ../fixtures/codex-plugin; };
+  multi = self.lib.mkMultiHarnessPlugin pkgs {
+    name = "schema-multi-fixture";
+    version = "1.0.0";
+    description = "Multi-harness fixture for schema validation";
+  };
 
   claudeMarket = self.lib.mkMarketplace pkgs {
     name = "schema-check-claude";
@@ -91,6 +96,7 @@ let
               };
               hookModes = {
                 scratchpad-guard = "block";
+                review-gate = "review";
                 audit-hint = "remind";
                 reply-lint = "off";
               };
@@ -118,6 +124,9 @@ let
         ../fixtures/antigravity-plugin-spec/.antigravity-plugin/plugin.json
         ../fixtures/codex-plugin/plugin.json
         ../fixtures/codex-plugin-nested/.codex-plugin/plugin.json
+        "${multi.antigravity}/.antigravity-plugin/plugin.json"
+        "${multi.claude}/.claude-plugin/plugin.json"
+        "${multi.codex}/plugin.json"
       ];
       invalid = [ ../fixtures/invalid-json/plugin-manifest-missing-version.json ];
     }
