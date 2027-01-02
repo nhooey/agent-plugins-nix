@@ -1,4 +1,4 @@
-# Verifies lib/hook-mode.sh injected by mkClaudePlugin: canonical off, remind, and block
+# Verifies lib/hook-mode.sh injected by mkClaudePlugin: canonical off, remind, review, and block
 # modes plus legacy deny -> block normalization with pinned jq (no jq on PATH), and
 # fallback to remind on missing/unknown values.
 {
@@ -11,6 +11,7 @@ let
     src = ../fixtures/claude-plugin;
   };
   modesBlock = pkgs.writeText "hook-modes-block.json" (builtins.toJSON { check-guard = "block"; });
+  modesReview = pkgs.writeText "hook-modes-review.json" (builtins.toJSON { check-guard = "review"; });
   modesLegacyDeny = pkgs.writeText "hook-modes-deny.json" (builtins.toJSON { check-guard = "deny"; });
   modesRemind = pkgs.writeText "hook-modes-remind.json" (builtins.toJSON { check-guard = "remind"; });
   modesOff = pkgs.writeText "hook-modes-off.json" (builtins.toJSON { check-guard = "off"; });
@@ -51,6 +52,7 @@ pkgs.runCommand "check-hook-mode" { nativeBuildInputs = [ pkgs.jq ]; } ''
   test -z "$got" || fail "off mode produced output: $got"
 
   test "$(mode_of ${modesBlock} check-guard)" = "block" || fail "direct invocation block"
+  test "$(mode_of ${modesReview} check-guard)" = "review" || fail "direct invocation review"
   test "$(mode_of ${modesLegacyDeny} check-guard)" = "block" || fail "direct invocation legacy deny -> block"
   test "$(mode_of ${modesRemind} check-guard)" = "remind" || fail "direct invocation remind"
   test "$(mode_of ${modesOff} check-guard)" = "off" || fail "direct invocation off"

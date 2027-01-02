@@ -116,12 +116,16 @@ let
     in
     builtins.head (lib.splitString "/" trimmed);
 
-  # Canonical hook modes (`off`, `remind`, `block`) and 1-cascade legacy alias map.
+  # Canonical hook modes (`off`, `remind`, `review`, `block`) and 1-cascade legacy alias map.
   hookModes = registry.canonical.lifecycle.hook_modes;
   legacyHookModeAliases = {
     deny = "block";
   };
   acceptedHookModes = hookModes ++ builtins.attrNames legacyHookModeAliases;
+
+  # Canonical side-effect profiles and per-harness (event, mode) hook capabilities.
+  sideEffectProfiles = registry.projections.side_effect_profiles;
+  hookCapabilities = registry.projections.hook_capabilities;
 
   # ── Antigravity CLI ──────────────────────────────────────────────────
   antigravityHooksPath = uniqueSurfacePath "antigravity-cli" "plugin.hooks";
@@ -168,6 +172,8 @@ in
     hookModes
     legacyHookModeAliases
     acceptedHookModes
+    sideEffectProfiles
+    hookCapabilities
     ;
 
   antigravity = {
@@ -184,6 +190,7 @@ in
       "plugin.json"
     ];
     hooksManifestPath = antigravityHooksPath;
+    mcpManifestPath = builtins.head (surfacePaths "antigravity-cli" "plugin.mcp_servers");
     mcpManifestPaths = antigravityMcpPaths;
     optionalJsonManifests = lib.unique (
       antigravityMcpPaths
@@ -204,6 +211,7 @@ in
     manifestDir = claudeManifestDir;
     marketplaceManifestPath = "${claudeManifestDir}/marketplace.json";
     hooksManifestPath = uniqueSurfacePath "claude-code" "plugin.hooks";
+    mcpManifestPath = builtins.head (surfacePaths "claude-code" "plugin.mcp_servers");
     skillsDir = firstPathSegment (builtins.head (surfacePaths "claude-code" "plugin.skills"));
     darwinManagedSettingsDir = claudeDarwinManagedDir;
     installMode = registry.harnesses."claude-code".plugins.install_mode;
@@ -228,6 +236,8 @@ in
       "plugin.json"
       ".codex-plugin/plugin.json"
     ];
+    hooksManifestPath = uniqueSurfacePath "codex" "plugin.hooks";
+    mcpManifestPath = builtins.head (surfacePaths "codex" "plugin.mcp_servers");
     mcpManifestPaths = surfacePaths "codex" "plugin.mcp_servers";
     skillsDir = firstPathSegment (builtins.head (surfacePaths "codex" "plugin.skills"));
     installMode = registry.harnesses.codex.plugins.install_mode;

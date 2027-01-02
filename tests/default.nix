@@ -67,4 +67,7 @@ in
   };
   harness-specs = import ./unit/harness-specs.nix { inherit self pkgs; };
   json-schemas = import ./unit/json-schemas.nix { inherit self pkgs helpers; };
+  mk-multi-harness-plugin = import ./unit/mk-multi-harness-plugin.nix {
+    inherit self pkgs helpers;
+  };
 }

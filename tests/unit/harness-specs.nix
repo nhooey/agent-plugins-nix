@@ -18,6 +18,7 @@ let
 
   canonicalNorm = userRuntimes.normalizeHookModes {
     guard = "block";
+    gate = "review";
     hint = "remind";
     quiet = "off";
   };
@@ -30,6 +31,7 @@ assert lib.assertMsg (
   specs.hookModes == [
     "off"
     "remind"
+    "review"
     "block"
   ]
 ) "canonical hookModes mismatch: ${builtins.toJSON specs.hookModes}";
@@ -37,10 +39,30 @@ assert lib.assertMsg (
   specs.acceptedHookModes == [
     "off"
     "remind"
+    "review"
     "block"
     "deny"
   ]
 ) "acceptedHookModes mismatch: ${builtins.toJSON specs.acceptedHookModes}";
+assert lib.assertMsg
+  (lib.all (p: specs.sideEffectProfiles ? ${p}) [
+    "read_only"
+    "workspace_mutate"
+    "exec"
+    "network"
+    "orchestration"
+    "meta"
+  ])
+  "sideEffectProfiles missing canonical profile(s): ${builtins.toJSON (builtins.attrNames specs.sideEffectProfiles)}";
+assert lib.assertMsg (lib.all
+  (h: specs.hookCapabilities ? ${h} && specs.hookCapabilities.${h} ? "tool.before_execute")
+  [
+    "antigravity-cli"
+    "claude-code"
+    "codex"
+    "opencode"
+  ]
+) "hookCapabilities missing expected harness or tool.before_execute entry";
 assert lib.assertMsg (
   specs.antigravity.pluginsManifestPath == ".gemini/config/plugins.json"
   && specs.antigravity.pluginsDir == ".gemini/config/plugins"
@@ -82,6 +104,7 @@ assert lib.assertMsg (
 assert lib.assertMsg (
   canonicalNorm.normalized == {
     guard = "block";
+    gate = "review";
     hint = "remind";
     quiet = "off";
   }
